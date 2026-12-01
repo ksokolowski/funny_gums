@@ -52,7 +52,8 @@ funny_gums/
 ## Module Dependency Chain
 
 ```
-Level 0: lib/core/*           (no dependencies)
+Level 0: lib/core/*           (no dependencies; exception: core/sh/http.sh uses
+                               ui/widgets/progress.sh for its fetch spinner)
     │
     ├── Level 1: lib/ui/*     (depends on core/colors; lib/ui/domain/ also uses mod/os/base.sh for format_bytes)
     │
@@ -63,6 +64,8 @@ Level 0: lib/core/*           (no dependencies)
 
 ### Core Modules (Level 0)
 No dependencies on other Funny Gums modules. Can be sourced independently.
+The one exception is `core/sh/http.sh`: `net_get_json` shows a spinner while it
+fetches, so it sources `ui/widgets/progress.sh` (and through it `gum_wrapper.sh`).
 
 - `colors.sh` - ANSI color variables and `colorize()` helper
 - `cursor.sh` - Terminal cursor manipulation

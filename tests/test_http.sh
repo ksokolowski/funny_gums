@@ -66,14 +66,8 @@ assert_contains "404" "$res" "net_get_json reports the failing HTTP code"
 unset CURL_MOCK_CODE
 
 # 4. curl missing -> clear error, rc 1
-#    Build a PATH that contains no directory with a curl executable.
-nc_path=""
-IFS=':' read -ra _nc_parts <<<"$PATH"
-for d in "${_nc_parts[@]}"; do
-    [[ -x "$d/curl" ]] && continue
-    nc_path+="$d:"
-done
-nc_path="${nc_path%:}"
+#    PATH in which curl cannot be found; all other commands stay reachable.
+nc_path=$(test_path_without "$HTTP_MOCK_BIN" curl)
 res=$(PATH="$nc_path" net_get_json "https://example.invalid/data" </dev/null 2>&1)
 rc=$?
 assert_eq 1 "$rc" "net_get_json returns 1 when curl is missing"

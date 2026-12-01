@@ -26,10 +26,13 @@ assert_function_exists "is_modern_terminal"
 # 2. Save + clear the variables the detector reads, restore at the end of this
 #    file (test files are sourced into the shared runner shell, so leaking
 #    TERM_PROGRAM=vscode into later test files would skew their detection).
+#    `declare -p` captures value AND attributes (notably the export flag:
+#    `unset` drops it, and a plain re-assignment would leave TERM visible to
+#    this shell but not to child processes such as gum or tput).
 _term_saved=()
 for _v in TERM_PROGRAM TERM VTE_VERSION KITTY_WINDOW_ID WEZTERM_PANE ITERM_SESSION_ID WT_SESSION GHOSTTY_RESOURCES_DIR VSCODE_GIT_ASKPASS_NODE TERMINFO_PROGRAM FUNNY_GUMS_TERMINAL_CAPABILITY FUNNY_GUMS_LEGACY_TERMINAL FUNNY_GUMS_MODERN_TERMINAL; do
     if [[ -v "$_v" ]]; then
-        _term_saved+=("$_v=${!_v}")
+        _term_saved+=("$(declare -p "$_v")")
     fi
     unset "$_v"
 done
@@ -76,9 +79,13 @@ detect_terminal_capability
 assert_eq "compatible" "$(get_terminal_capability)" "FUNNY_GUMS_TERMINAL_CAPABILITY override wins"
 unset TERM_PROGRAM FUNNY_GUMS_TERMINAL_CAPABILITY
 
-# 9. Restore the saved environment (printf -v keeps the variable's attributes)
-for _pair in "${_term_saved[@]}"; do
-    printf -v "${_pair%%=*}" '%s' "${_pair#*=}"
+# 9. Restore the saved environment, then re-detect so TERMINAL_CAPABILITY /
+#    TERMINAL_MODE reflect the real terminal again rather than the last forced
+#    case. `declare -g` keeps the restored variables global even though eval
+#    runs the saved `declare` lines (sourced files may be read from inside a
+#    function).
+for _decl in "${_term_saved[@]}"; do
+    eval "${_decl/#declare /declare -g }"
 done
-unset _pair
-unset _term_saved
+unset _decl _term_saved
+detect_terminal_capability

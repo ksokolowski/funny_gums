@@ -9,5 +9,5 @@
 # shellcheck disable=SC1091
 
 [[ -n "${_UI_STORAGE_LOADED:-}" ]] && return 0
-_SHIM_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-source "$_SHIM_DIR/../../ui/domain/storage.sh"
+_MOD_STORAGE_UI_SHIM_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$_MOD_STORAGE_UI_SHIM_DIR/../../ui/domain/storage.sh"

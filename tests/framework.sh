@@ -27,6 +27,40 @@ declare -a FAILED_TESTS=()
 # Test framework functions
 #######################################
 
+# Build a PATH in which the named commands cannot be found, while every other
+# command stays reachable. Directories that hold none of the hidden commands
+# are kept as-is; each directory that does is replaced by a shadow directory
+# (inside <scratch_dir>) of symlinks to everything else it contains. Dropping
+# whole directories instead would also hide /usr/bin's other tools.
+# Usage: no_fzf=$(test_path_without "$scratch_dir" fzf [cmd...])
+# The caller owns <scratch_dir> and removes it when done.
+test_path_without() {
+    local scratch="$1"
+    shift
+    local -a parts out=()
+    local d cmd hit n=0 shadow
+    IFS=':' read -ra parts <<<"$PATH"
+    for d in "${parts[@]}"; do
+        hit=0
+        for cmd in "$@"; do
+            [[ -e "$d/$cmd" ]] && hit=1 && break
+        done
+        if ((hit == 0)); then
+            out+=("$d")
+            continue
+        fi
+        shadow="$scratch/path_without.$((n++))"
+        mkdir -p "$shadow"
+        ln -s "$d"/* "$shadow"/ 2>/dev/null
+        for cmd in "$@"; do
+            rm -f "$shadow/$cmd"
+        done
+        out+=("$shadow")
+    done
+    local IFS=':'
+    printf '%s' "${out[*]}"
+}
+
 # Start a test file
 test_file_start() {
     CURRENT_TEST_FILE="$1"

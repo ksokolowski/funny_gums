@@ -26,8 +26,7 @@ assert_eq 1 "$rc" "ui_view_file returns 1 for a missing file"
 assert_contains "File not found" "$res" "ui_view_file reports the missing file"
 
 # Mock gum: `pager`/`format` pass stdin through, everything else is a no-op.
-# Pure bash builtins only — the PATH at runtime may have been filtered, so no
-# external commands (not even cat) may be relied upon.
+# Pure bash builtins, so it does not depend on anything else being on PATH.
 VIEWER_GUM_MOCK_BIN="$(mktemp -d)"
 cat >"$VIEWER_GUM_MOCK_BIN/gum" <<'EOF'
 #!/bin/bash
@@ -42,14 +41,9 @@ esac
 EOF
 chmod +x "$VIEWER_GUM_MOCK_BIN/gum"
 
-# Build a PATH that contains no bat/glow (so the gum fallback chain is taken)
-no_bat_path=""
-IFS=':' read -ra _nb_parts <<<"$PATH"
-for d in "${_nb_parts[@]}"; do
-    [[ -x "$d/bat" || -x "$d/glow" ]] && continue
-    no_bat_path+="$d:"
-done
-no_bat_path="${no_bat_path%:}"
+# PATH in which bat/glow cannot be found (so the gum fallback chain is
+# taken); all other commands stay reachable
+no_bat_path=$(test_path_without "$VIEWER_GUM_MOCK_BIN" bat glow)
 
 # 3. Plain text file -> rendered through the generic pager path
 plain_file="$(mktemp)"

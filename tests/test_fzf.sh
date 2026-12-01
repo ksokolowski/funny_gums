@@ -20,8 +20,7 @@ source "$PROJECT_DIR/lib/ui/interaction/fzf.sh"
 assert_function_exists "ui_fzf_select"
 
 # Mock gum: `filter`/`pager` pass stdin through, everything else is a no-op.
-# Pure bash builtins only — the PATH at runtime may have been filtered, so no
-# external commands (not even cat) may be relied upon.
+# Pure bash builtins, so it does not depend on anything else being on PATH.
 FZF_GUM_MOCK_BIN="$(mktemp -d)"
 cat >"$FZF_GUM_MOCK_BIN/gum" <<'EOF'
 #!/bin/bash
@@ -36,14 +35,9 @@ esac
 EOF
 chmod +x "$FZF_GUM_MOCK_BIN/gum"
 
-# Build a PATH that contains no fzf (so the fallback is taken)
-no_fzf_path=""
-IFS=':' read -ra _nf_parts <<<"$PATH"
-for d in "${_nf_parts[@]}"; do
-    [[ -x "$d/fzf" ]] && continue
-    no_fzf_path+="$d:"
-done
-no_fzf_path="${no_fzf_path%:}"
+# PATH in which fzf cannot be found (so the fallback is taken); all other
+# commands stay reachable
+no_fzf_path=$(test_path_without "$FZF_GUM_MOCK_BIN" fzf)
 
 # 2. Fallback branch is taken when fzf is absent and warns if a preview was requested
 err=$(PATH="$FZF_GUM_MOCK_BIN:$no_fzf_path" ui_fzf_select "Pick:" "cat {}" <<<"alpha" 2>&1 >/dev/null)

@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - **lib/ui/domain/**: Relocated the storage & network *visualization* modules from `lib/mod/storage/ui.sh` and `lib/mod/net/ui.sh` into the UI tier as `lib/ui/domain/storage.sh` and `lib/ui/domain/network.sh`, so the UI loader (`lib/ui/layout/ui.sh`) no longer sources the `mod/` data tier. The old paths remain as back-compat shims, so existing selective-sourcing (`source lib/mod/*/ui.sh`) keeps working. These modules are presentation-only (depend on core colors + the gauge widget; `storage.sh` additionally uses `mod/os/base.sh` for `format_bytes`) and never pull in the `smartctl`/`network` data modules. Structure docs (README, CLAUDE.md, ARCHITECTURE.md) updated to match.
-- **funny_gums.sh**: Added `tput` to the entry-point core dependency gate (`dep_require_all`) so it agrees with `scripts/check_deps.sh` (both list it as core; `cursor.sh`/`colors.sh` use it).
+- **funny_gums.sh**: Added `tput` to the entry-point core dependency gate (`dep_require_all`) so it agrees with `scripts/check_deps.sh` (both list it as core; `cursor.sh` uses it). **Note:** sourcing `funny_gums.sh` now fails fast where `tput` is missing (e.g. minimal Alpine images without `ncurses`); previously only the cursor show/hide calls broke. Install `ncurses` there, or source the individual modules you need.
 - **tests/run_tests.sh**: shellcheck step now collects the `lib/` file list with `mapfile` and expands it quoted (`"${lib_scripts[@]}"`) instead of an unquoted `$(find ...)` word-splitting the path.
 - **Makefile**: `lint` target now also checks `scripts/*.sh`.
 - **CI (`test.yml`)**: Replaced stale `network-manager` package with `iproute2 acpi upower fzf` — the tools the modules actually wrap (`lib/mod/net/network.sh` uses `ip`, not `nmcli`; `os/power.sh` uses `acpi`/`upower`; `ui/interaction/fzf.sh` uses `fzf`).
@@ -23,8 +23,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **test_logic.sh** (root): Removed the 13-line scratch file (no shebang, duplicated the `_is_full_terminal` regex, invisible to the test runner); the terminal-detection logic it echoed is now properly covered by `tests/test_terminal.sh`.
 
 ### Fixed
-- **lib/core/sh/http.sh**: `net_get_json` called `ui_spin_type` (defined in `ui/widgets/progress.sh`) without ever sourcing it — selective sourcing of `http.sh` alone broke `net_get_json` with `ui_spin_type: command not found`. Now sources `progress.sh` explicitly. Also dropped the redundant `--output-dir ""` curl flag.
+- **lib/core/sh/http.sh**: `net_get_json` called `ui_spin_type` (defined in `ui/widgets/progress.sh`) without ever sourcing it — selective sourcing of `http.sh` alone broke `net_get_json` with `ui_spin_type: command not found`. Now sources `progress.sh` explicitly — a deliberate core→UI dependency, now documented as the one exception to the Level 0 rule in ARCHITECTURE.md and CLAUDE.md. Also dropped the redundant `--output-dir ""` curl flag.
 - **progress.sh / table.sh / input.sh**: Guard pattern moved above the internal `source` lines so a second `source` short-circuits before re-sourcing dependencies (consistent with the rest of the library).
+- **tests/test_nvidia_dashboard.sh**: Mocks `nvidia_available` too, so the test no longer depends on `nvidia-smi` being installed (it failed on CI runners without an NVIDIA driver).
+- **examples/nvidia_dashboard.sh**: Marked executable, like the other examples.
+- **tests/test_terminal.sh**: Saving and restoring the terminal environment now keeps each variable's export flag (`declare -p` instead of a `printf -v` re-assignment), and detection runs again at the end. Before this, `TERM` stayed set in the runner shell but was no longer exported to child processes (`gum`, `tput`) in later test files, and `TERMINAL_CAPABILITY` stayed at the last forced value (`compatible`).
+- **tests/** (`test_fzf.sh`, `test_viewer.sh`, `test_http.sh`): Hiding a tool from `PATH` now uses a new `test_path_without` framework helper. It shadows only the hidden command, instead of dropping its whole directory (usually all of `/usr/bin`) from `PATH`.
+- **lib/mod/{net,storage}/ui.sh** shims: The directory variable is now module-prefixed (`_MOD_NET_UI_SHIM_DIR` / `_MOD_STORAGE_UI_SHIM_DIR`); both shims used to share one generic `_SHIM_DIR` global.
 - **tests/test_dashboard.sh**: Now calls `dashboard_cleanup` after its `dashboard_init` assertions, so the `LOGGING_QUIET=true` the dashboard sets no longer leaks into later test files sharing the runner shell (it made `log_error` write to the log file only, silently emptying captured stderr in downstream tests).
 
 ## [1.1.3] - 2026-09-13
