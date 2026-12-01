@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **docs/USER-GUIDE.md**: New **Application Layer** section documenting the `lib/app/` tier (`dashboard.sh` orchestration API + `runner.sh` step execution, with a worked example). Added the previously-undocumented `astral.sh` (12VHPWR power) to the GPU section, `power.sh` and the `format_bytes` util to the OS section, and a **Domain Visualization** section (2.4) for the storage/network presentation modules.
+- **tests/**: Coverage for previously-untested modules, all hermetic (mocked `curl`/`gum` executables on `PATH`, no network or TTY): `test_http.sh` (`net_get_json` 200/404/missing-curl paths), `test_emoji_width_hybrid.sh` (widths, dynamic cache, `clear_cache`), `test_fzf.sh` (`ui_fzf_select` fallback branch), `test_viewer.sh` (`ui_view_file` error path + gum fallback rendering), `test_terminal.sh` (3-tier capability detection across a controlled environment).
+- **tests/test_storage.sh**: Reworked onto the `assert_*` framework (previously 5 manual `((TESTS_RUN++))` blocks), same mocked `lsblk` fixture, with the mock `unset -f`'d afterwards so the shared runner shell keeps the real `lsblk`.
+
+### Changed
+- **lib/ui/domain/**: Relocated the storage & network *visualization* modules from `lib/mod/storage/ui.sh` and `lib/mod/net/ui.sh` into the UI tier as `lib/ui/domain/storage.sh` and `lib/ui/domain/network.sh`, so the UI loader (`lib/ui/layout/ui.sh`) no longer sources the `mod/` data tier. The old paths remain as back-compat shims, so existing selective-sourcing (`source lib/mod/*/ui.sh`) keeps working. These modules are presentation-only (depend on core colors + the gauge widget; `storage.sh` additionally uses `mod/os/base.sh` for `format_bytes`) and never pull in the `smartctl`/`network` data modules. Structure docs (README, CLAUDE.md, ARCHITECTURE.md) updated to match.
+- **funny_gums.sh**: Added `tput` to the entry-point core dependency gate (`dep_require_all`) so it agrees with `scripts/check_deps.sh` (both list it as core; `cursor.sh`/`colors.sh` use it).
+- **tests/run_tests.sh**: shellcheck step now collects the `lib/` file list with `mapfile` and expands it quoted (`"${lib_scripts[@]}"`) instead of an unquoted `$(find ...)` word-splitting the path.
+- **Makefile**: `lint` target now also checks `scripts/*.sh`.
+- **CI (`test.yml`)**: Replaced stale `network-manager` package with `iproute2 acpi upower fzf` — the tools the modules actually wrap (`lib/mod/net/network.sh` uses `ip`, not `nmcli`; `os/power.sh` uses `acpi`/`upower`; `ui/interaction/fzf.sh` uses `fzf`).
+- **scripts/check_deps.sh**: `EXT_DEPS` `nmcli` → `ip` (matches `network.sh`; `nmcli` is referenced nowhere in `lib/`).
+- **README.md**: Test-count claim 440+ → 500+.
+- **test_logic.sh** (root): Removed the 13-line scratch file (no shebang, duplicated the `_is_full_terminal` regex, invisible to the test runner); the terminal-detection logic it echoed is now properly covered by `tests/test_terminal.sh`.
+
+### Fixed
+- **lib/core/sh/http.sh**: `net_get_json` called `ui_spin_type` (defined in `ui/widgets/progress.sh`) without ever sourcing it — selective sourcing of `http.sh` alone broke `net_get_json` with `ui_spin_type: command not found`. Now sources `progress.sh` explicitly. Also dropped the redundant `--output-dir ""` curl flag.
+- **progress.sh / table.sh / input.sh**: Guard pattern moved above the internal `source` lines so a second `source` short-circuits before re-sourcing dependencies (consistent with the rest of the library).
+- **tests/test_dashboard.sh**: Now calls `dashboard_cleanup` after its `dashboard_init` assertions, so the `LOGGING_QUIET=true` the dashboard sets no longer leaks into later test files sharing the runner shell (it made `log_error` write to the log file only, silently emptying captured stderr in downstream tests).
+
 ## [1.1.3] - 2026-09-13
 
 ### Added

@@ -2,11 +2,11 @@
 # progress.sh - Spinner and layout composition functions using gum
 # shellcheck disable=SC2034
 
-_UI_PROGRESS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-source "$_UI_PROGRESS_DIR/../../core/sh/gum_wrapper.sh"
-
 [[ -n "${_UI_PROGRESS_LOADED:-}" ]] && return 0
 _UI_PROGRESS_LOADED=1
+
+_UI_PROGRESS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$_UI_PROGRESS_DIR/../../core/sh/gum_wrapper.sh"
 
 # Spinner while command runs
 # Usage: ui_spin "Loading..." command args...

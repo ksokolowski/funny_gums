@@ -26,7 +26,8 @@ CORE_DEPS=("bash" "gum" "jq" "awk" "sed" "grep" "date" "tput")
 DEV_DEPS=("shellcheck" "shfmt")
 
 # Optional - System monitoring modules
-EXT_DEPS=("lsblk" "df" "free" "sensors" "lspci" "dmidecode" "inxi" "smartctl" "hdparm" "nmcli")
+# (ip from iproute2 is used by lib/mod/net/network.sh; nmcli is not used)
+EXT_DEPS=("lsblk" "df" "free" "sensors" "lspci" "dmidecode" "inxi" "smartctl" "hdparm" "ip")
 
 MISSING_CORE=0
 MISSING_DEV=0

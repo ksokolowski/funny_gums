@@ -6,8 +6,12 @@
 _EXT_HTTP_LOADED=1
 
 # Source core dependencies
+# progress.sh provides ui_spin_type (used by net_get_json); spinner.sh is
+# sourced transitively but is listed explicitly since it is the animation
+# primitive. logging.sh provides log_error.
 _EXT_HTTP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$_EXT_HTTP_DIR/../../ui/widgets/spinner.sh"
+source "$_EXT_HTTP_DIR/../../ui/widgets/progress.sh"
 source "$_EXT_HTTP_DIR/logging.sh"
 
 #######################################
@@ -38,7 +42,7 @@ net_get_json() {
 
     # Run curl with spinner — pass URL as argument, not embedded in string
     if ! ui_spin_type globe "Fetching data from ${url}..." \
-        curl -s -w '%{http_code}' -o "$tmp_body" --output-dir "" "$url" >"$tmp_status" 2>/dev/null; then
+        curl -s -w '%{http_code}' -o "$tmp_body" "$url" >"$tmp_status" 2>/dev/null; then
         log_error "Failed to execute fetch command"
         return 1
     fi

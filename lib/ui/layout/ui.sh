@@ -18,5 +18,9 @@ source "$_UI_DIR/../widgets/gauge.sh"
 source "$_UI_DIR/../widgets/spinner.sh"
 source "$_UI_DIR/../widgets/viewer.sh"
 source "$_UI_DIR/../interaction/fzf.sh"
-source "$_UI_DIR/../../mod/storage/ui.sh"
-source "$_UI_DIR/../../mod/net/ui.sh"
+# Domain-UI presentation (storage partition bars, network status lines).
+# These live in lib/ui/domain/ and depend only on core + widgets — sourcing
+# them here keeps the UI tier self-contained (no dependency on lib/mod/ data
+# modules).
+source "$_UI_DIR/../domain/storage.sh"
+source "$_UI_DIR/../domain/network.sh"

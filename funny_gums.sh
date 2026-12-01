@@ -34,7 +34,9 @@ source "$_FUNNY_GUMS_LIB/core/term/cursor.sh"
 source "$_FUNNY_GUMS_LIB/ui/widgets/spinner.sh"
 
 # Enforce core dependencies immediately
-dep_require_all "gum" "jq" "awk" "sed" "grep" "date"
+# tput is required by cursor.sh / colors.sh and is listed in scripts/check_deps.sh
+# CORE deps — keep the two dependency contracts in agreement.
+dep_require_all "gum" "jq" "awk" "sed" "grep" "date" "tput"
 source "$_FUNNY_GUMS_LIB/core/sh/logging.sh"
 source "$_FUNNY_GUMS_LIB/core/sh/sudo.sh"
 source "$_FUNNY_GUMS_LIB/core/term/terminal.sh"

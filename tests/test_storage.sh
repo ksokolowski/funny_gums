@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# test_storage.sh - Unit tests for storage monitoring module
+# test_storage.sh - Unit tests for lib/mod/storage/storage.sh (get_physical_drives)
 
 # Get project directory
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
 
-# Source test framework
+# Source test framework (already loaded by run_tests.sh; guard makes this a no-op)
 source "$SCRIPT_DIR/framework.sh"
 
 test_file_start "storage.sh"
 
-# Mock lsblk command
+# Mock lsblk command (get_physical_drives consumes the -J JSON branch)
 lsblk() {
     # Check if JSON output requested
     if [[ "$*" == *"-J"* ]]; then
@@ -34,60 +34,29 @@ EOF
 # Source library under test
 source "$PROJECT_DIR/lib/mod/storage/storage.sh"
 
-# Test get_physical_drives
 drives=$(get_physical_drives)
 
 # 1. Should identify sda as SSD
-((TESTS_RUN++))
-if [[ "$drives" == *"sda|500107862016|Samsung SSD 860|ssd"* ]]; then
-    echo "  ${GREEN}✓${RESET} Identified sda as SSD"
-    ((TESTS_PASSED++))
-else
-    echo "  ${RED}✗${RESET} Failed to identify sda correctly (got: $drives)"
-    ((TESTS_FAILED++))
-    FAILED_TESTS+=("storage.sh: Should identify sda as SSD")
-fi
+assert_contains "sda|500107862016|Samsung SSD 860|ssd" "$drives" "identifies sda as an SSD"
 
 # 2. Should identify nvme0n1 as nvme
-((TESTS_RUN++))
-if [[ "$drives" == *"nvme0n1|1000204886016|Samsung SSD 970 EVO|nvme"* ]]; then
-    echo "  ${GREEN}✓${RESET} Identified nvme0n1 as nvme"
-    ((TESTS_PASSED++))
-else
-    echo "  ${RED}✗${RESET} Failed to identify nvme0n1 correctly"
-    ((TESTS_FAILED++))
-    FAILED_TESTS+=("storage.sh: Should identify nvme0n1 as nvme")
-fi
+assert_contains "nvme0n1|1000204886016|Samsung SSD 970 EVO|nvme" "$drives" "identifies nvme0n1 as NVMe"
 
 # 3. Should NOT include sr0 (rom)
-((TESTS_RUN++))
-if [[ "$drives" != *"sr0"* ]]; then
-    echo "  ${GREEN}✓${RESET} Excluded sr0 (rom)"
-    ((TESTS_PASSED++))
-else
-    echo "  ${RED}✗${RESET} Failed to exclude sr0"
-    ((TESTS_FAILED++))
-    FAILED_TESTS+=("storage.sh: Should exclude ROM devices")
-fi
+has_rom=0
+[[ "$drives" == *"sr0"* ]] && has_rom=1
+assert_eq 0 "$has_rom" "excludes ROM devices (no sr0)"
 
 # 4. Should NOT include loop0
-((TESTS_RUN++))
-if [[ "$drives" != *"loop0"* ]]; then
-    echo "  ${GREEN}✓${RESET} Excluded loop0 (loop)"
-    ((TESTS_PASSED++))
-else
-    echo "  ${RED}✗${RESET} Failed to exclude loop0"
-    ((TESTS_FAILED++))
-    FAILED_TESTS+=("storage.sh: Should exclude loop devices")
-fi
+has_loop=0
+[[ "$drives" == *"loop0"* ]] && has_loop=1
+assert_eq 0 "$has_loop" "excludes loop devices (no loop0)"
 
 # 5. BUG FIX VERIFICATION: Should NOT include zram0
-((TESTS_RUN++))
-if [[ "$drives" != *"zram0"* ]]; then
-    echo "  ${GREEN}✓${RESET} Excluded zram0 (zram)"
-    ((TESTS_PASSED++))
-else
-    echo "  ${RED}✗${RESET} Failed to exclude zram0 (Bug Fix Verification)"
-    ((TESTS_FAILED++))
-    FAILED_TESTS+=("storage.sh: Should exclude ZRAM devices")
-fi
+has_zram=0
+[[ "$drives" == *"zram0"* ]] && has_zram=1
+assert_eq 0 "$has_zram" "excludes zram devices (no zram0)"
+
+# The test files are sourced into one shared shell — drop the mock so later
+# files (and the caller) see the real lsblk again.
+unset -f lsblk

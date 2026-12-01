@@ -79,3 +79,7 @@ assert_eq "5" "$(_dashboard_spinner_col)" "padding left=3 → spinner glyph at c
 # Restore defaults
 DASHBOARD_PADDING_TOP=1
 DASHBOARD_PADDING_LEFT=2
+
+# dashboard_init() sets LOGGING_QUIET=true (it owns the terminal); release it
+# so later test files — sharing this shell — don't inherit quiet logging.
+dashboard_cleanup

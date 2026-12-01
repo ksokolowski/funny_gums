@@ -12,11 +12,15 @@ Welcome to the comprehensive User Guide for Funny Gums. This document covers eve
   - [2.1 Layout & Branding](#21-layout--branding)
   - [2.2 Reusable Widgets](#22-reusable-widgets)
   - [2.3 User Interaction](#23-user-interaction)
+  - [2.4 Domain Visualization](#24-domain-visualization)
 - [3. System Modules (Monitoring)](#3-system-modules-monitoring)
   - [3.1 Hardware Metrics](#31-hardware-metrics)
   - [3.2 Operating System & BIOS](#32-operating-system--bios)
   - [3.3 Storage & Drives](#33-storage--drives)
   - [3.4 Networking](#34-networking)
+- [4. Application Layer (Orchestration)](#4-application-layer-orchestration)
+  - [4.1 Dashboard](#41-dashboard)
+  - [4.2 Runner](#42-runner)
 
 ---
 
@@ -198,6 +202,36 @@ Gathering information from the user with interactive prompts.
 #### Fuzzy Selection (`fzf.sh`) 🔍
 Advanced selection using `fzf`. (Optional extension)
 
+### 2.4 Domain Visualization (`lib/ui/domain/`)
+
+Presentation-only components for the storage and network domains. These render
+data you supply — they do **not** read the hardware themselves, so they stay in
+the UI tier and depend only on core colors + the gauge widget (not on the
+`lib/mod/` data modules). They were relocated here from `lib/mod/*/ui.sh` in
+v1.2; the old paths still work as shims.
+
+#### Storage Visualization (`storage.sh`) 💾
+Partition bars, drive layout, and filesystem legend.
+
+```bash
+source lib/ui/domain/storage.sh
+```
+
+- `ui_partition_bar <total> <width> "size|color" ...` — proportional partition bar.
+- `ui_drive_layout "model" "size" "type" <total_bytes> <width> <partitions...>` — a full drive block with bar + per-partition lines.
+- `ui_fs_legend` — filesystem color legend.
+
+#### Network Visualization (`network.sh`) 📶
+Interface status lines, type icons, and a WiFi signal bar.
+
+```bash
+source lib/ui/domain/network.sh
+```
+
+- `ui_net_status "up|down|no-driver"` — colored status indicator.
+- `ui_net_interface_line "iface" "type" "state" "speed" "ip" "model"` — a compact interface row.
+- `ui_wifi_signal <percent> [width]` — WiFi strength bar.
+
 ---
 
 ## 3. System Modules (Monitoring)
@@ -217,6 +251,19 @@ Monitoring processor usage and temperatures.
 #### Graphics (`gpu.sh`, `nvidia.sh`, `amd.sh`) 🎮
 GPU metrics for NVIDIA and AMD hardware.
 
+#### GPU Power Connectors (`astral.sh`) 🔌
+Per-pin 12VHPWR monitoring (current, voltage, balance, connector power) read from
+the [astral-hwmon](https://github.com/ksokolowski/astral-hwmon) driver. Degrades
+cleanly when the driver is not loaded.
+
+```bash
+astral_find_hwmon              # Discover the hwmon node ("" if absent)
+astral_available               # 0/1 — is the driver present?
+astral_get_pin_current_ma <n>  # Per-pin current (mA)
+astral_get_connector_power_w   # Total connector power (W)
+astral_get_balance_pct         # Min-pin / max-pin balance (%)
+```
+
 #### Memory (`memory.sh`) 🧠
 RAM and Swap statistics.
 
@@ -227,6 +274,12 @@ Aggregator module and BIOS/Motherboard queries.
 
 #### Integration (`inxi.sh`, `lspci.sh`) 🔍
 Hardware identification and caching wrappers.
+
+#### Power (`power.sh`) 🔋
+Battery and AC power status via `acpi` / `upower` (optional tools).
+
+#### Common Utilities (`base.sh`) 🔧
+Shared helpers, e.g. `format_bytes 1234567890` → `1.2 GiB` (also `format_kb`).
 
 ### 3.3 Storage & Drives (`lib/mod/storage/`) 💾
 
@@ -240,15 +293,88 @@ Disk usage and drive health.
 └─ /home (xfs) [██████████] 100%
 ```
 
-#### Storage UI (`ui.sh`) 🖼️
-Visualization specific to disk layouts (e.g., `ui_drive_layout`).
+#### Storage UI → see [2.4](#24-domain-visualization) 🖼️
+Disk-layout visualization (`ui_drive_layout`, `ui_partition_bar`) now lives in the UI tier at `lib/ui/domain/storage.sh`. `lib/mod/storage/ui.sh` remains as a shim.
 
 ### 3.4 Networking (`lib/mod/net/`) 📶
 
-#### Metrics & UI (`network.sh`, `ui.sh`) 🌐
-Interface status, MAC/IP addresses, and WiFi signal visualization.
+#### Metrics (`network.sh`) 🌐
+Interface status, MAC/IP addresses. Presentation (`ui_net_*`, `ui_wifi_signal`) now lives in the UI tier at `lib/ui/domain/network.sh` (see [2.4](#24-domain-visualization)); `lib/mod/net/ui.sh` remains as a shim.
 
 **Interface Status Icons:**
 - 🟢 `up`: Connected and active.
 - 🔴 `down`: Disconnected.
 - 🟡 `no-driver`: Hardware detected but no driver loaded.
+
+---
+
+## 4. Application Layer (Orchestration)
+
+The `lib/app/` tier is the top of the stack: it draws a multi-step progress
+dashboard and runs commands against it. It depends on the core + UI tiers
+(cursor, spinner, colors) — not on any `lib/mod/` data module.
+
+### 4.1 Dashboard (`lib/app/dashboard.sh`) 📊
+A step-based progress dashboard with in-place redraws. Steps show a spinner while
+running, then a ✅ / ❌ marker; a progress bar tracks the whole run.
+
+```bash
+source lib/app/dashboard.sh
+```
+
+| Function | Purpose |
+|----------|---------|
+| `dashboard_init [title] [icon]` | Set title (default icon 🔧; pass `""` to suppress) |
+| `dashboard_add_step "desc"` | Append a step to the list |
+| `dashboard_enable_step idx true\|false` | Enable/disable a step |
+| `dashboard_enabled_count` | Count of enabled steps |
+| `dashboard_draw` | Render the full dashboard |
+| `dashboard_step_start idx` | Mark a step running + redraw |
+| `dashboard_step_done idx [success]` | Mark a step done/failed + redraw |
+| `dashboard_step_skip idx` | Mark a step skipped |
+| `dashboard_has_failure` | 0 if any step failed |
+| `dashboard_cleanup` | Release the terminal (add to your `EXIT` trap) |
+
+Tunable globals (set before `dashboard_init`): `DASHBOARD_WIDTH`,
+`DASHBOARD_BORDER_COLOR`, `DASHBOARD_PROGRESS_COLOR`, `DASHBOARD_TITLE_ICON`,
+`DASHBOARD_QUIET`.
+
+### 4.2 Runner (`lib/app/runner.sh`) 🏃
+Runs a command with the spinner animating and the dashboard updating in place,
+capturing output to `LOG_FILE` and preserving the caller's INT/TERM handlers.
+
+```bash
+source lib/app/runner.sh
+```
+
+| Function | Purpose |
+|----------|---------|
+| `runner_exec idx cmd [args...]` | Run one step (struct — bypasses shell parsing) |
+| `runner_exec_all "cmd1" "cmd2" ...` | Run steps from command strings (each parsed by `bash -c`) |
+| `runner_cleanup` | Kill the in-flight step (add to your `INT`/`TERM`/`EXIT` trap) |
+
+### Putting it together
+
+```bash
+source lib/funny_gums.sh        # or source the specific modules above
+
+dashboard_init "Deploy" "🚀"
+dashboard_add_step "Validate config"
+dashboard_add_step "Restart service"
+dashboard_enable_step 1 false   # optional: skip the second step
+
+cursor_hide
+trap 'cursor_show; runner_cleanup; dashboard_cleanup' EXIT
+
+for i in 0 1; do
+    runner_exec "$i" my_command --flag value
+done
+
+if dashboard_has_failure; then
+    ui_error "Some steps failed"
+fi
+```
+
+> **Note:** `runner_exec`/`runner_exec_all` execute commands exactly as powerful
+> as `eval` — safe for literal commands in your own script, but don't pass raw
+> user input without quoting (see `runner_exec_all`'s doc comment).

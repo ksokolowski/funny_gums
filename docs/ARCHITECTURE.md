@@ -16,13 +16,14 @@ funny_gums/
 │   ├── ui/                 # Tier 2: Visualization (Reusable widgets)
 │   │   ├── layout/         # Core UI rendering, boxes, branding
 │   │   ├── widgets/        # Gauges, tables, spinners, viewers
-│   │   └── interaction/    # Input, choose, confirm, fuzzy selection
+│   │   ├── interaction/    # Input, choose, confirm, fuzzy selection
+│   │   └── domain/         # Storage & network visualization (presentation only)
 │   │
 │   ├── mod/                # Tier 3: Domain Modules (System specific)
 │   │   ├── hw/             # CPU, RAM, Sensors, NVIDIA/AMD
 │   │   ├── os/             # power, dmidecode, lspci, inxi
 │   │   ├── storage/        # smartctl, hdparm, partition monitoring
-│   │   └── net/            # network interface metrics and UI
+│   │   └── net/            # network interface metrics
 │   │
 │   └── app/                # Application Layer
 │       ├── dashboard.sh    # Step-based dashboard UI
@@ -53,7 +54,7 @@ funny_gums/
 ```
 Level 0: lib/core/*           (no dependencies)
     │
-    ├── Level 1: lib/ui/*     (depends on core/colors)
+    ├── Level 1: lib/ui/*     (depends on core/colors; lib/ui/domain/ also uses mod/os/base.sh for format_bytes)
     │
     ├── Level 1: lib/app/*     (depends on core/colors, cursor, spinner)
     │
@@ -83,8 +84,8 @@ Depend on `core/colors.sh` for color support.
 - `table.sh` - Tables and pagers
 - `progress.sh` - Spinners and layout composition
 - `gauge.sh` - Progress bars and gauges
-- `storage.sh` - Storage visualization
-- `network.sh` - Network interface visualization
+- `domain/storage.sh` - Storage visualization (distinct from the `mod/storage/storage.sh` metrics module)
+- `domain/network.sh` - Network interface visualization (distinct from the `mod/net/network.sh` metrics module)
 
 ### System Modules (Level 2)
 Some depend on `core/colors.sh` for ANSI output.

@@ -18,15 +18,15 @@ run_shellcheck() {
     ((TESTS_RUN++))
 
     # Find all shell scripts in lib/ and subdirectories
-    local lib_scripts
-    lib_scripts=$(find "$PROJECT_DIR/lib" -name "*.sh" -type f 2>/dev/null)
+    local -a lib_scripts
+    mapfile -t lib_scripts < <(find "$PROJECT_DIR/lib" -name "*.sh" -type f 2>/dev/null)
 
-    if shellcheck --severity=error "$PROJECT_DIR/funny_gums.sh" $lib_scripts "$PROJECT_DIR/examples/"*.sh >/dev/null 2>&1; then
+    if shellcheck --severity=error "$PROJECT_DIR/funny_gums.sh" "${lib_scripts[@]}" "$PROJECT_DIR/examples/"*.sh >/dev/null 2>&1; then
         echo "  ${GREEN}✓${RESET} All scripts pass shellcheck"
         ((TESTS_PASSED++))
     else
         echo "  ${RED}✗${RESET} Shellcheck found issues"
-        shellcheck --severity=error "$PROJECT_DIR/funny_gums.sh" $lib_scripts "$PROJECT_DIR/examples/"*.sh 2>&1 | head -20
+        shellcheck --severity=error "$PROJECT_DIR/funny_gums.sh" "${lib_scripts[@]}" "$PROJECT_DIR/examples/"*.sh 2>&1 | head -20
         ((TESTS_FAILED++))
         FAILED_TESTS+=("shellcheck: Scripts have linting errors")
     fi

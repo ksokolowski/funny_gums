@@ -2,11 +2,11 @@
 # input.sh - Interactive input and dialog functions using gum
 # shellcheck disable=SC2034
 
-_INPUT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-source "$_INPUT_DIR/../../core/sh/gum_wrapper.sh"
-
 [[ -n "${_UI_INPUT_LOADED:-}" ]] && return 0
 _UI_INPUT_LOADED=1
+
+_INPUT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$_INPUT_DIR/../../core/sh/gum_wrapper.sh"
 
 # Confirm dialog
 # Usage: if ui_confirm "Are you sure?"; then ... fi

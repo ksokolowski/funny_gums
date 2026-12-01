@@ -34,7 +34,7 @@ test-%:
 
 # Lint all scripts with shellcheck
 lint:
-	@find lib -name '*.sh' -print0 | xargs -0 shellcheck --severity=error funny_gums.sh examples/*.sh tests/*.sh
+	@find lib -name '*.sh' -print0 | xargs -0 shellcheck --severity=error funny_gums.sh examples/*.sh tests/*.sh scripts/*.sh
 
 # Run both lint and tests (mirrors CI)
 check: lint format-check test
