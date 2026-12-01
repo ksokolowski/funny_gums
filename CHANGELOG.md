@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-01
+
 ### Added
 - **docs/USER-GUIDE.md**: New **Application Layer** section documenting the `lib/app/` tier (`dashboard.sh` orchestration API + `runner.sh` step execution, with a worked example). Added the previously-undocumented `astral.sh` (12VHPWR power) to the GPU section, `power.sh` and the `format_bytes` util to the OS section, and a **Domain Visualization** section (2.4) for the storage/network presentation modules.
 - **tests/**: Coverage for previously-untested modules, all hermetic (mocked `curl`/`gum` executables on `PATH`, no network or TTY): `test_http.sh` (`net_get_json` 200/404/missing-curl paths), `test_emoji_width_hybrid.sh` (widths, dynamic cache, `clear_cache`), `test_fzf.sh` (`ui_fzf_select` fallback branch), `test_viewer.sh` (`ui_view_file` error path + gum fallback rendering), `test_terminal.sh` (3-tier capability detection across a controlled environment).
@@ -147,6 +149,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Color-coded thresholds for system metrics
 - Auto-refresh dashboard with keyboard navigation
 
+[Unreleased]: https://github.com/ksokolowski/funny_gums/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/ksokolowski/funny_gums/compare/v1.1.3...v1.2.0
+[1.1.3]: https://github.com/ksokolowski/funny_gums/compare/v1.1.2...v1.1.3
+[1.1.2]: https://github.com/ksokolowski/funny_gums/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/ksokolowski/funny_gums/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/ksokolowski/funny_gums/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/ksokolowski/funny_gums/releases/tag/v1.0.0
