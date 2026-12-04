@@ -20,6 +20,13 @@ readonly VS15=$(printf '\xef\xb8\x8e') # U+FE0E Variation Selector 15 (text pres
 # shellcheck disable=SC2155
 readonly ZWJ=$(printf '\xe2\x80\x8d') # U+200D Zero Width Joiner
 
+# Numeric (codepoint) forms of the zero-width/joiner characters above — the
+# single source of truth for width arithmetic in text.sh and
+# emoji_width_hybrid.sh. Keep in sync with the string constants.
+readonly CP_VS16=$((0xFE0F))
+readonly CP_VS15=$((0xFE0E))
+readonly CP_ZWJ=$((0x200D))
+
 ################################################################################
 # MODERN TERMINAL WIDTHS
 # Width in modern terminals (most emojis render at width 2)
@@ -172,6 +179,19 @@ _emoji_data_init_vs16() {
 
 # Initialize VS16 keys
 _emoji_data_init_vs16
+
+################################################################################
+# DERIVED TABLE METADATA
+################################################################################
+
+# Length (in characters) of the longest key in EMOJI_WIDTH. Consumers that
+# scan multi-character emoji keys (e.g. truncate_visual) use this instead of a
+# hardcoded guess, so the table can grow ZWJ sequences without code changes.
+declare -g _EMOJI_MAX_KEY_LEN=1
+for _emoji_data_key in "${!EMOJI_WIDTH[@]}"; do
+    ((${#_emoji_data_key} > _EMOJI_MAX_KEY_LEN)) && _EMOJI_MAX_KEY_LEN=${#_emoji_data_key}
+done
+unset _emoji_data_key
 
 ################################################################################
 # HELPER FUNCTIONS

@@ -137,13 +137,13 @@ emoji_width_hybrid() {
         cp=$(_get_codepoint "$c")
 
         # Check for VS16 (invisible, skip)
-        if ((cp == 0xFE0F)); then
+        if ((cp == CP_VS16)); then
             ((i++))
             continue
         fi
 
         # Check for ZWJ (invisible, skip)
-        if ((cp == 0x200D)); then
+        if ((cp == CP_ZWJ)); then
             ((i++))
             continue
         fi

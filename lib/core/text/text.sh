@@ -24,8 +24,9 @@ source "$_TEXT_DIR/emoji_width_hybrid.sh"
 #
 # One scanner, three wrappers. Earlier the strip / strlen / strlen_ref
 # functions each inlined their own ESC-CSI state machine — diverging fixes
-# was a question of when, not if. Now the parsing lives in
-# _ansi_strip_to_var and the wrappers are thin.
+# was a question of when, not if. The escape handling now lives in a single
+# primitive, _ansi_advance_past_escape, and every consumer (including
+# visual_width's inline ANSI skip) calls it.
 #
 # Recognised sequences:
 #   ESC '[' …<terminator>   — CSI (colour, cursor, etc.); terminator is a
@@ -35,6 +36,29 @@ source "$_TEXT_DIR/emoji_width_hybrid.sh"
 # Anything else passes through verbatim. OSC (ESC ']' … ST), DCS, and 8-bit
 # CSI (0x9B) are NOT handled — gum doesn't emit them in current use, but if
 # that changes the fix lands here once.
+
+# Internal: advance an index past the escape sequence starting at text[idx].
+# The one and only ESC/CSI scanner. Writes the new index into the variable
+# named by $4 (via printf -v; callers pass their own loop variable's name —
+# dynamic scoping makes this assign the caller's variable).
+#   text=$1  idx=$2  len=$3  out_var=$4
+_ansi_advance_past_escape() {
+    local text="$1" idx="$2" len="$3" out="$4"
+    local c
+    if [[ "${text:idx+1:1}" == "[" ]]; then
+        # CSI sequence: skip until a letter terminator [a-zA-Z]
+        ((idx += 2))
+        while ((idx < len)); do
+            c="${text:idx:1}"
+            ((idx++))
+            [[ "$c" =~ [a-zA-Z] ]] && break
+        done
+    else
+        # Bare ESC: dropped, next byte preserved
+        ((idx++))
+    fi
+    printf -v "$out" '%d' "$idx"
+}
 
 # Internal: walk $1, write ANSI-stripped text into the variable named $2.
 # Fast-path: a string with no ESC byte is returned verbatim.
@@ -47,21 +71,12 @@ _ansi_strip_to_var() {
         return
     fi
 
-    local result="" char next_c
+    local result="" char
     local i=0
     while ((i < input_len)); do
         char="${text:i:1}"
         if [[ "$char" == $'\e' ]]; then
-            if [[ "${text:i+1:1}" == "[" ]]; then
-                ((i += 2))
-                while ((i < input_len)); do
-                    next_c="${text:i:1}"
-                    ((i++))
-                    [[ "$next_c" =~ [a-zA-Z] ]] && break
-                done
-                continue
-            fi
-            ((i++))
+            _ansi_advance_past_escape "$text" "$i" "$input_len" i
             continue
         fi
         result+="$char"
@@ -219,33 +234,17 @@ visual_width() {
     while ((i < len)); do
         char="${text:i:1}"
 
-        # ANSI ESC detection (pure bash)
+        # ANSI escape sequences: use the single shared scanner so escape
+        # handling can never diverge from _ansi_strip_to_var's.
         if [[ "$char" == $'\e' ]]; then
-            # Look ahead for [
-            if [[ "${text:i+1:1}" == "[" ]]; then
-                # Found CSI sequence starter \e[
-                ((i += 2)) # Skip \e and [
-                # Advance until we find a letter (terminator)
-                while ((i < len)); do
-                    local next_c="${text:i:1}"
-                    ((i++))
-                    # Check if it's a letter (a-z, A-Z)
-                    if [[ "$next_c" =~ [a-zA-Z] ]]; then
-                        break
-                    fi
-                done
-                continue
-            else
-                # Non-CSI escape, just skip the ESC char
-                ((i++))
-                continue
-            fi
+            _ansi_advance_past_escape "$text" "$i" "$len" i
+            continue
         fi
 
         printf -v codepoint '%d' "'$char" 2>/dev/null || codepoint=0
 
         # Skip zero-width characters (VS16, VS15, ZWJ)
-        if ((codepoint == 0xFE0F || codepoint == 0xFE0E || codepoint == 0x200D)); then
+        if ((codepoint == CP_VS16 || codepoint == CP_VS15 || codepoint == CP_ZWJ)); then
             ((i++))
             continue
         fi
@@ -255,7 +254,7 @@ visual_width() {
             local next_char="${text:i+1:1}"
             local next_cp
             printf -v next_cp '%d' "'$next_char" 2>/dev/null || next_cp=0
-            if ((next_cp == 0xFE0F)); then
+            if ((next_cp == CP_VS16)); then
                 # This is a VS16 emoji sequence
                 local seq="${char}${next_char}"
                 if [[ "$mode" == "legacy" ]] && [[ -n "${EMOJI_WIDTH_LEGACY[$seq]:-}" ]]; then
@@ -391,7 +390,11 @@ truncate_visual() {
 
         # Check emoji table first
         local matched=0
-        local max_seq_len=11
+        # Scan multi-character emoji keys (ZWJ/tag sequences) up to the longest
+        # key actually present in the table — derived at source time by
+        # emoji_data.sh, not a hardcoded guess.
+        local max_seq_len=$_EMOJI_MAX_KEY_LEN
+        ((max_seq_len < 1)) && max_seq_len=1
         ((max_seq_len > len - i)) && max_seq_len=$((len - i))
 
         local seq_len emoji_key

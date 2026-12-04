@@ -76,8 +76,9 @@ dashboard_init() {
     DASHBOARD_RUNNING=-1
     DASHBOARD_HAS_FAILURE=false
     spinner_set "$DASHBOARD_SPINNER"
-    DASHBOARD_BORDER_COLOR="${DASHBOARD_BORDER_COLOR:-6}"
-    DASHBOARD_PROGRESS_COLOR="${DASHBOARD_PROGRESS_COLOR:-${CYAN}}"
+    # Note: DASHBOARD_BORDER_COLOR / DASHBOARD_PROGRESS_COLOR keep whatever the
+    # module-level defaults (or a caller's override before init) set — there is
+    # no fallback needed here; the variables are always defined by this point.
 
     # We own the screen now — silence log_* tee-to-stdout so per-step log
     # lines don't desync the dashboard's cursor accounting.
@@ -128,10 +129,8 @@ dashboard_enabled_count() {
 dashboard_draw() {
     [[ "$DASHBOARD_QUIET" == "true" ]] && return
 
-    local enabled_count=0
-    for enabled in "${DASHBOARD_ENABLED[@]}"; do
-        [[ "$enabled" == "true" ]] && ((enabled_count++))
-    done
+    local enabled_count
+    enabled_count=$(dashboard_enabled_count)
 
     # Clear previous dashboard
     if ((DASHBOARD_LINES > 0)); then
@@ -177,7 +176,7 @@ dashboard_draw() {
     # Note: VS16 stripping for VTE terminals is handled globally in emojis.sh
 
     # shellcheck disable=SC2086
-    output=$(echo -e "$content" | gum_exec_style --no-strip-ansi --border rounded --border-foreground "$DASHBOARD_BORDER_COLOR" --padding "$DASHBOARD_PADDING_TOP $DASHBOARD_PADDING_LEFT" --align left $width_arg)
+    output=$(printf '%b\n' "$content" | gum_exec_style --no-strip-ansi --border rounded --border-foreground "$DASHBOARD_BORDER_COLOR" --padding "$DASHBOARD_PADDING_TOP $DASHBOARD_PADDING_LEFT" --align left $width_arg)
     printf '%s\n' "$output"
 
     DASHBOARD_LINES=$(printf '%s\n' "$output" | wc -l)
@@ -238,6 +237,12 @@ dashboard_step_done() {
 
 # Mark step as skipped
 # Usage: dashboard_step_skip 0
+#
+# Skipped steps are intentionally excluded from the progress denominator:
+# dashboard_draw divides DASHBOARD_COMPLETED by the count of *enabled* steps,
+# so progress still reaches 100% when every non-skipped step has completed.
+# DASHBOARD_COMPLETED is therefore NOT incremented here — that is the
+# intended semantics, not an oversight.
 dashboard_step_skip() {
     local idx=$1
     DASHBOARD_STATUS[idx]="⏩"

@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **tests/**: Skip semantics of `dashboard_step_skip` pinned in `test_dashboard.sh` (skips leave the enabled set/denominator; the completed counter is untouched — intended behaviour, now regression-guarded).
+
+### Changed
+- **lib/ + printf portability**: Replaced `echo -e` with `printf '%b\n'` at every runtime call site (dashboard, gum_wrapper, colors, format, ui/domain/storage). `echo -e` is not portable across shells/`echo` implementations; `printf` is.
+- **lib/core/text/text.sh**: All ANSI/CSI escape parsing now flows through one primitive (`_ansi_advance_past_escape`) shared by `strip_ansi`, `visual_width` and friends — the three formerly-inlined state machines could only diverge, now they can't. The multi-character emoji scan length is derived from the lookup table (`_EMOJI_MAX_KEY_LEN`, computed at source time in emoji_data.sh) instead of a hardcoded `11`.
+- **lib/core/text/emoji_data.sh**: Single source of truth for the zero-width/joiner codepoints (`CP_VS16`/`CP_VS15`/`CP_ZWJ`); text.sh and emoji_width_hybrid.sh compare against these instead of repeating `0xFE0F`-style literals.
+- **lib/core/term/colors.sh**: The NEON escape strings are derived from the `NEON_*_NUM` indices — each palette number is now defined exactly once. Both public forms (`NEON_PINK` and `NEON_PINK_NUM`) are unchanged.
+- **lib/app/dashboard.sh**: `dashboard_draw` reuses `dashboard_enabled_count` instead of repeating the enabled-loop inline; dropped dead `${VAR:-default}` fallbacks in `dashboard_init` (the variables are unconditionally set two lines earlier); documented the intended skip semantics of `dashboard_step_skip`.
+- **lib/core/sh/deps.sh**: `dep_suggest` header comment corrected — it returns 1 when the dependency is missing (by design, so callers can use it as a boolean check); the comment claimed 0.
+- **docs/ROADMAP.md**: Documented the per-tier guard-variable conventions and why guard names are de-facto API (back-compat shims short-circuit on the target's guard var) — not to be renamed drive-by.
+
+### Fixed
+- **lib/core/text/emojis.sh**: Removed the hardcoded duplicates of registry-managed emojis (`EMOJI_WARNING`, `EMOJI_PAUSED`, `EMOJI_HEART_RED`, `EMOJI_REMOVE`, `EMOJI_SCISSORS`). They were assigned *after* `emoji_registry.sh` exported the capability-aware values, silently overriding the terminal-tier fallbacks (e.g. legacy terminals got `⚠️` instead of `[!]`). The registry is now the single source of truth.
+
+### Removed
+- **tests/debug_text.sh, tests/check_storage_fix.sh**: Scratch/debug scripts, unreferenced by the runner or CI; their coverage lives in `test_text.sh`/`test_storage.sh` (same precedent as the `test_logic.sh` removal in 1.2.0).
+
+### Deprecated (planned for removal in 1.3.0)
+- **lib/core/text/emojis.sh** `_VS` aliases and **lib/core/text/text.sh** `fix_vte_vs16()`/`fix_vs16_spacing()`: superseded by the registry/3-tier classification API.
+
 ## [1.2.0] - 2026-12-01
 
 ### Added

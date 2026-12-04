@@ -123,7 +123,7 @@ gum_box_alert() {
         width="$adjusted_width"
     fi
 
-    echo -e "$content" | gum_exec_style \
+    printf '%b\n' "$content" | gum_exec_style \
         --width "$width" \
         --border rounded \
         --border-foreground "$color" \

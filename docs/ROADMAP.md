@@ -110,6 +110,18 @@ modulename_available() {
 - **Checks:** `<module>_is_<condition>()`
 - **Combined info:** `<module>_get_<thing>_info()` returning `"field1|field2|field3"`
 
+**Guard-variable names are file-local and not uniform across tiers** — each
+file picks its own `_…_LOADED` spelling (core/text uses `_TEXT_SH_LOADED`,
+UI uses `_UI_BASE_LOADED`, the mod tier uses `_SYSTEM_<MODULE>_LOADED`, a
+few sh/http files use `_EXT_*_LOADED`). Treat the guard name as part of the
+file's de-facto public API: the back-compat shims (`lib/mod/net/ui.sh`,
+`lib/mod/storage/ui.sh`) short-circuit on the *target's* guard var
+(`_UI_NETWORK_LOADED` / `_UI_STORAGE_LOADED`), and user scripts may check them
+after selective sourcing. Renaming a guard is therefore not cosmetic — it can
+stale a shim or break a caller's `[[ -n "${_X_LOADED:-}" ]]` probe. Keep new
+files consistent with their tier's existing spelling; don't do drive-by
+renames of established ones.
+
 ### Return Values
 - Return empty string on failure (not error text)
 - Return `-` for missing fields in combined outputs

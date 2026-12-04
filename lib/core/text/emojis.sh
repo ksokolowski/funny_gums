@@ -2,12 +2,12 @@
 # emojis.sh - Colorful emoji constants for terminal UI
 #
 # This file provides semantic, colorful emojis organized by category.
-# VS16 (Variation Selector 16) emojis automatically degrade to colorful
-# fallbacks on VTE terminals and text fallbacks on legacy terminals.
 #
-# For VS16 emojis, the actual values are set by emoji_registry.sh based
-# on terminal capability. The definitions here serve as documentation
-# of the primary (full VS16) values.
+# SINGLE SOURCE OF TRUTH: capability-aware emojis (VS16 with colorful/text
+# fallbacks per terminal tier) are owned by emoji_registry.sh, which exports
+# them as EMOJI_<NAME> at source time. This file defines only the names the
+# registry does NOT manage; registry-managed names are marked with comments
+# where they used to live, and must not be redefined here.
 
 # Prevent multiple sourcing
 [[ -n "${_EMOJIS_SH_LOADED:-}" ]] && return 0
@@ -22,16 +22,15 @@ source "$_EMOJI_DIR/emoji_registry.sh"
 ################################################################################
 # STATUS INDICATORS
 ################################################################################
-EMOJI_SUCCESS="✅"  # Completed successfully (green checkmark)
-EMOJI_FAILURE="❌"  # Failed/error (red X)
-EMOJI_WARNING="⚠️" # Warning (universal symbol)
-EMOJI_PENDING="⬜"  # Not started (white square)
-EMOJI_SKIP="⏩"     # Skipped (fast forward)
-EMOJI_RUNNING="⏳"  # In progress (hourglass)
-EMOJI_DONE="✨"     # All done/sparkles
-EMOJI_OK="🟢"       # OK/good (green circle)
-EMOJI_ERROR="🔴"    # Error (red circle)
-EMOJI_PAUSED="⏸️"  # Paused/waiting (standard pause symbol)
+EMOJI_SUCCESS="✅" # Completed successfully (green checkmark)
+EMOJI_FAILURE="❌" # Failed/error (red X)
+# EMOJI_WARNING, EMOJI_PAUSED: owned by emoji_registry.sh (capability-aware)
+EMOJI_PENDING="⬜" # Not started (white square)
+EMOJI_SKIP="⏩"    # Skipped (fast forward)
+EMOJI_RUNNING="⏳" # In progress (hourglass)
+EMOJI_DONE="✨"    # All done/sparkles
+EMOJI_OK="🟢"      # OK/good (green circle)
+EMOJI_ERROR="🔴"   # Error (red circle)
 
 ################################################################################
 # COLORED CIRCLES (for status/indicators)
@@ -70,7 +69,7 @@ EMOJI_DIAMOND_DOT="💠"
 ################################################################################
 # COLORED HEARTS (for favorites/love)
 ################################################################################
-EMOJI_HEART_RED="❤️" # Red heart
+# EMOJI_HEART_RED: owned by emoji_registry.sh (capability-aware)
 EMOJI_HEART_ORANGE="🧡"
 EMOJI_HEART_YELLOW="💛"
 EMOJI_HEART_GREEN="💚"
@@ -84,24 +83,23 @@ EMOJI_HEART_SPARK="💖"
 ################################################################################
 # ACTIONS / OPERATIONS
 ################################################################################
-EMOJI_SETUP="🔧"     # Setup/configure (wrench)
-EMOJI_PROCESS="🔄"   # Processing/converting (arrows)
-EMOJI_BUILD="🔨"     # Building/compiling (hammer)
-EMOJI_INSTALL="📥"   # Installing/downloading (inbox)
-EMOJI_REMOVE="🗑️"   # Removing/deleting (wastebasket)
-EMOJI_UPDATE="🔃"    # Updating/syncing (arrows)
-EMOJI_SEARCH="🔍"    # Searching (magnifier)
-EMOJI_LOCK="🔐"      # Authentication/locked
-EMOJI_UNLOCK="🔓"    # Unlocked
-EMOJI_KEY="🔑"       # Credentials/keys
-EMOJI_SAVE="💾"      # Saving/disk
-EMOJI_CLEAN="🧹"     # Cleanup (broom)
-EMOJI_LINK="🔗"      # Link/chain
-EMOJI_SCISSORS="✂️" # Cut
-EMOJI_PIN="📌"       # Pin/important
-EMOJI_CLIP="📎"      # Paperclip/attach
-EMOJI_EDIT="📝"      # Edit/memo
-EMOJI_COPY="📋"      # Copy/clipboard
+EMOJI_SETUP="🔧"   # Setup/configure (wrench)
+EMOJI_PROCESS="🔄" # Processing/converting (arrows)
+EMOJI_BUILD="🔨"   # Building/compiling (hammer)
+EMOJI_INSTALL="📥" # Installing/downloading (inbox)
+EMOJI_UPDATE="🔃"  # Updating/syncing (arrows)
+EMOJI_SEARCH="🔍"  # Searching (magnifier)
+EMOJI_LOCK="🔐"    # Authentication/locked
+EMOJI_UNLOCK="🔓"  # Unlocked
+EMOJI_KEY="🔑"     # Credentials/keys
+EMOJI_SAVE="💾"    # Saving/disk
+EMOJI_CLEAN="🧹"   # Cleanup (broom)
+EMOJI_LINK="🔗"    # Link/chain
+# EMOJI_REMOVE, EMOJI_SCISSORS: owned by emoji_registry.sh (capability-aware)
+EMOJI_PIN="📌"  # Pin/important
+EMOJI_CLIP="📎" # Paperclip/attach
+EMOJI_EDIT="📝" # Edit/memo
+EMOJI_COPY="📋" # Copy/clipboard
 
 ################################################################################
 # MILESTONES / ACHIEVEMENTS

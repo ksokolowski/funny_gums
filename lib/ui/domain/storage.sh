@@ -93,7 +93,7 @@ ui_partition_bar() {
         done
     fi
 
-    echo -e "$bar"
+    printf '%s\n' "$bar"
 }
 
 # Build a drive visualization with partition layout
@@ -155,7 +155,7 @@ ui_drive_layout() {
     # Add partition details
     output+="$partition_lines"
 
-    echo -e "$output"
+    printf '%b\n' "$output"
 }
 
 # Generate filesystem legend
@@ -169,5 +169,5 @@ ui_fs_legend() {
     legend+="${NEON_PURPLE}█${RESET}xfs "
     legend+="${NEON_RED}█${RESET}swap "
     legend+="${DIM}░${RESET}free"
-    echo -e "$legend"
+    printf '%s\n' "$legend"
 }

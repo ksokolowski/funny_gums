@@ -101,7 +101,8 @@ dep_has_jq() {
 
 #######################################
 # Suggest an optional dependency
-# Logs a warning if missing, but returns 0.
+# Logs a suggestion when missing. Returns 1 if missing so callers can use it
+# as a boolean check; returns 0 when present.
 # Arguments:
 #   $1 - Command to check
 #   $2 - Reason/Feature description

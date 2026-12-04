@@ -39,6 +39,18 @@ dashboard_enable_step 0 false
 count=$(dashboard_enabled_count)
 assert_eq "1" "$count" "dashboard_enabled_count should return 1 after disabling"
 
+# Test dashboard_step_skip semantics: a skipped step leaves the enabled set
+# (and thus the progress denominator dashboard_draw uses), while the completed
+# counter stays untouched — so progress still reaches 100% without skipped
+# steps counting as completed. This is intended behaviour, pinned here.
+dashboard_init "Skip Semantics Test"
+dashboard_add_step "A"
+dashboard_add_step "B"
+dashboard_add_step "C"
+dashboard_step_skip 1
+assert_eq "2" "$(dashboard_enabled_count)" "skip removes the step from the enabled count"
+assert_eq "0" "$DASHBOARD_COMPLETED" "skip does not increment the completed counter"
+
 # Test dashboard_has_failure
 DASHBOARD_HAS_FAILURE=false
 if dashboard_has_failure; then

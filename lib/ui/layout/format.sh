@@ -13,7 +13,7 @@ source "$_UI_FORMAT_DIR/../../core/sh/gum_wrapper.sh"
 # Usage: ui_format "# Hello\n- Item 1\n- Item 2"
 ui_format() {
     if [[ $# -gt 0 ]]; then
-        echo -e "$*" | gum format
+        printf '%b\n' "$*" | gum format
     else
         gum_exec format
     fi
@@ -24,7 +24,7 @@ ui_format() {
 # Usage: ui_format_code "func main() { }"
 ui_format_code() {
     if [[ $# -gt 0 ]]; then
-        echo -e "$*" | gum format --type code
+        printf '%b\n' "$*" | gum format --type code
     else
         gum_exec format --type code
     fi
@@ -35,7 +35,7 @@ ui_format_code() {
 # Usage: ui_format_emoji "Hello :wave:"
 ui_format_emoji() {
     if [[ $# -gt 0 ]]; then
-        echo -e "$*" | gum format --type emoji
+        printf '%b\n' "$*" | gum format --type emoji
     else
         gum_exec format --type emoji
     fi
@@ -45,7 +45,7 @@ ui_format_emoji() {
 # Usage: echo '{{ Bold "Hello" }}' | ui_format_template
 ui_format_template() {
     if [[ $# -gt 0 && "$1" != -* ]]; then
-        echo -e "$*" | gum format --type template
+        printf '%b\n' "$*" | gum format --type template
     else
         gum_exec format --type template "$@"
     fi
