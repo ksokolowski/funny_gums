@@ -76,6 +76,11 @@ Core logic for calculating display width, handling emojis and CJK characters.
 source lib/core/text/text.sh
 ```
 
+> **Locale note:** width math counts *characters*, not bytes, so it assumes a
+> UTF-8 locale. Under `C`/`POSIX`, multi-byte characters are split and widths
+> come out wrong — the library prints a one-time warning on stderr the first
+> time this actually matters. Fix with `LC_ALL=C.UTF-8` (or any UTF-8 locale).
+
 **Visual Mockup (Padding/Truncation):**
 ```text
 Input: "✅ Done" (Width 15)
@@ -123,6 +128,17 @@ source lib/core/sh/sudo.sh
 
 #### HTTP & API (`http.sh`) 🌐
 Optional extension for simple API interactions using `curl`.
+
+Provides `net_get_json <url>`: fetches a URL with a spinner and prints the
+pretty-printed JSON body (raw body if `jq` is absent) for any **2xx** response.
+Returns 1 on any failure (non-2xx status, timeout, `curl` missing).
+
+Timeouts are env-overridable (seconds):
+
+| Variable | Default | Meaning |
+|----------|---------|---------|
+| `NET_GET_JSON_CONNECT_TIMEOUT` | `10` | TCP connect timeout |
+| `NET_GET_JSON_TIMEOUT` | `30` | total transfer timeout |
 
 ---
 

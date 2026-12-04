@@ -388,5 +388,29 @@ assert_eq "8" "$(visual_width "🔧🔨🔩🔑")" "Four emojis: 4 x 2 = 8"
 # Test mixed content: H(1) + i(1) + space(1) + ✅(2) + space(1) + o(1) + k(1) = 8
 assert_eq "8" "$(visual_width "Hi ✅ ok")" "Mixed: H(1)+i(1)+sp(1)+✅(2)+sp(1)+o(1)+k(1) = 8"
 
+################################################################################
+# LOCALE GUARD (non-UTF-8 warning)
+################################################################################
+
+# Under LC_ALL=C the char-at-a-time width math splits multi-byte characters;
+# the library must warn once on stderr when that actually matters.
+if command -v locale &>/dev/null; then
+    warn_file=$(mktemp)
+    LC_ALL=C bash -c "
+        source '$PROJECT_DIR/lib/core/text/text.sh'
+        visual_width 'héllo' >/dev/null 2>'$warn_file'
+        visual_width 'café' >/dev/null 2>>'$warn_file'
+    " 2>/dev/null
+    warn_count=$(grep -c "non-UTF-8 locale" "$warn_file" || true)
+    assert_eq "1" "$warn_count" "warns once about non-UTF-8 locale"
+    rm -f "$warn_file"
+fi
+
+# ...and stays quiet under the test suite's own (UTF-8) locale — the same
+# assumption the CJK width assertions above rely on.
+quiet_out=$(bash -c "source '$PROJECT_DIR/lib/core/text/text.sh'; visual_width 'héllo' >/dev/null" 2>&1)
+if [[ "$quiet_out" == *"non-UTF-8 locale"* ]]; then locale_quiet="warned"; else locale_quiet="quiet"; fi
+assert_eq "quiet" "$locale_quiet" "no locale warning under a UTF-8 locale"
+
 echo ""
 echo "All text.sh tests complete!"

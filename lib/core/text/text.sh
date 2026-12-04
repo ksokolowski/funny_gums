@@ -60,6 +60,33 @@ _ansi_advance_past_escape() {
     printf -v "$out" '%d' "$idx"
 }
 
+################################################################################
+# LOCALE GUARD
+################################################################################
+#
+# Width math assumes the shell treats strings as sequences of characters, not
+# bytes. Under a non-UTF-8 locale (C/POSIX), ${text:i:1} splits multi-byte
+# characters and emoji/wide widths come out wrong.
+
+_TEXT_LOCALE_WARNED=false
+
+# Warn once (stderr) when non-ASCII text is width-measured under a non-UTF-8
+# locale. Lazy: only triggers when width math actually meets a non-ASCII
+# codepoint, so ASCII-only users never see it.
+_warn_non_utf8_locale_once() {
+    $_TEXT_LOCALE_WARNED && return 0
+    _TEXT_LOCALE_WARNED=true
+
+    local charmap
+    charmap=$(locale charmap 2>/dev/null)
+    # Fail safe: if `locale` is unavailable (empty charmap) stay quiet rather
+    # than warn on a possibly-UTF-8 system.
+    [[ -z "$charmap" ]] && return 0
+    [[ "$charmap" == "UTF-8" || "$charmap" == "utf8" ]] && return 0
+
+    echo "funny_gums: warning: non-UTF-8 locale ('$charmap') — emoji/wide-character widths may be miscalculated. Try: LC_ALL=C.UTF-8" >&2
+}
+
 # Internal: walk $1, write ANSI-stripped text into the variable named $2.
 # Fast-path: a string with no ESC byte is returned verbatim.
 _ansi_strip_to_var() {
@@ -242,6 +269,10 @@ visual_width() {
         fi
 
         printf -v codepoint '%d' "'$char" 2>/dev/null || codepoint=0
+
+        # Under a non-UTF-8 locale the char extraction above splits multi-byte
+        # characters — warn once, only when this actually matters.
+        ((codepoint > 127)) && _warn_non_utf8_locale_once
 
         # Skip zero-width characters (VS16, VS15, ZWJ)
         if ((codepoint == CP_VS16 || codepoint == CP_VS15 || codepoint == CP_ZWJ)); then

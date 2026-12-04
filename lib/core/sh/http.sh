@@ -17,13 +17,17 @@ source "$_EXT_HTTP_DIR/logging.sh"
 #######################################
 # Fetch JSON data with spinner
 # Usage: net_get_json "https://api.example.com/data"
+#
+# Timeouts (seconds, overridable via environment):
+#   NET_GET_JSON_CONNECT_TIMEOUT  TCP connect timeout (default 10)
+#   NET_GET_JSON_TIMEOUT          total transfer timeout (default 30)
+#
 # Returns:
-#   JSON content on stdout if status 200
-#   Returns 1 on failure
+#   JSON content on stdout for any 2xx status
+#   Returns 1 on failure (non-2xx status, timeout, or curl missing)
 #######################################
 net_get_json() {
     local url="$1"
-    local response
     local http_code
 
     # Needs curl
@@ -40,16 +44,23 @@ net_get_json() {
     # shellcheck disable=SC2064
     trap "rm -f '$tmp_body' '$tmp_status'" RETURN
 
+    # Timeouts guard against hung servers; without them a dead endpoint blocks
+    # the caller forever. Defaults are conservative; override via environment.
+    : "${NET_GET_JSON_CONNECT_TIMEOUT:=10}"
+    : "${NET_GET_JSON_TIMEOUT:=30}"
+
     # Run curl with spinner — pass URL as argument, not embedded in string
     if ! ui_spin_type globe "Fetching data from ${url}..." \
-        curl -s -w '%{http_code}' -o "$tmp_body" "$url" >"$tmp_status" 2>/dev/null; then
+        curl -s --connect-timeout "$NET_GET_JSON_CONNECT_TIMEOUT" --max-time "$NET_GET_JSON_TIMEOUT" \
+        -w '%{http_code}' -o "$tmp_body" "$url" >"$tmp_status" 2>/dev/null; then
         log_error "Failed to execute fetch command"
         return 1
     fi
 
     http_code=$(cat "$tmp_status" 2>/dev/null)
 
-    if [[ "$http_code" == "200" ]]; then
+    # Any 2xx is a success (201 Created, 204 No Content, etc.), not just 200.
+    if [[ "$http_code" =~ ^2 ]]; then
         if command -v jq &>/dev/null; then
             jq . "$tmp_body"
         else

@@ -28,6 +28,10 @@ for a in "$@"; do
     esac
     prev="$a"
 done
+# Optionally record the full argv so tests can assert on flags
+if [[ -n "${CURL_MOCK_ARGS_FILE:-}" ]]; then
+    printf '%s\n' "$@" >"$CURL_MOCK_ARGS_FILE"
+fi
 [[ -n "${CURL_MOCK_BODY:-}" && -n "$out" ]] && printf '%s' "$CURL_MOCK_BODY" >"$out"
 printf '%s' "${CURL_MOCK_CODE:-200}"
 EOF
@@ -64,6 +68,29 @@ unset _saved_quiet
 assert_eq 1 "$rc" "net_get_json returns 1 on HTTP 404"
 assert_contains "404" "$res" "net_get_json reports the failing HTTP code"
 unset CURL_MOCK_CODE
+
+# 3b. Any 2xx succeeds, not just 200 (e.g. 201 Created).
+export CURL_MOCK_BODY='{"created":true}' CURL_MOCK_CODE=201
+res=$(PATH="$HTTP_MOCK_BIN:$PATH" net_get_json "https://example.invalid/new" </dev/null 2>/dev/null)
+rc=$?
+assert_eq 0 "$rc" "net_get_json returns 0 on HTTP 201"
+assert_eq '{"created":true}' "$(jq -c . <<<"$res" 2>/dev/null)" "net_get_json returns the body for non-200 2xx"
+unset CURL_MOCK_BODY CURL_MOCK_CODE
+
+# 3c. Timeouts are passed to curl, with env-overridable defaults.
+#     (Exported so the mock curl child process can see it.)
+export CURL_MOCK_ARGS_FILE="$HTTP_MOCK_BIN/args.txt"
+res=$(PATH="$HTTP_MOCK_BIN:$PATH" net_get_json "https://example.invalid/data" </dev/null 2>/dev/null)
+args=$(<"$CURL_MOCK_ARGS_FILE")
+assert_contains "--connect-timeout" "$args" "curl receives --connect-timeout"
+assert_contains "--max-time" "$args" "curl receives --max-time"
+assert_contains "10" "$args" "default connect timeout is 10s"
+assert_contains "30" "$args" "default max timeout is 30s"
+res=$(NET_GET_JSON_CONNECT_TIMEOUT=5 NET_GET_JSON_TIMEOUT=60 PATH="$HTTP_MOCK_BIN:$PATH" net_get_json "https://example.invalid/data" </dev/null 2>/dev/null)
+args=$(<"$CURL_MOCK_ARGS_FILE")
+assert_contains $'--connect-timeout\n5' "$args" "connect timeout is env-overridable"
+assert_contains $'--max-time\n60' "$args" "max timeout is env-overridable"
+unset CURL_MOCK_ARGS_FILE
 
 # 4. curl missing -> clear error, rc 1
 #    PATH in which curl cannot be found; all other commands stay reachable.

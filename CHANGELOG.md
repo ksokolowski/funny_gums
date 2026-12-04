@@ -8,9 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- **tests/**: Skip semantics of `dashboard_step_skip` pinned in `test_dashboard.sh` (skips leave the enabled set/denominator; the completed counter is untouched — intended behaviour, now regression-guarded).
+- **lib/core/text/text.sh**: One-time stderr warning when width math first meets non-ASCII text under a non-UTF-8 locale (`LC_ALL=C`/`POSIX` splits multi-byte characters, so emoji/wide widths come out wrong). Lazy — ASCII-only users never see it. Documented in USER-GUIDE §1.2.
+- **lib/core/sh/http.sh**: `net_get_json` timeout guards, env-overridable: `NET_GET_JSON_CONNECT_TIMEOUT` (default 10 s) and `NET_GET_JSON_TIMEOUT` (default 30 s). Without them a hung server blocked the caller indefinitely. Documented in USER-GUIDE §1.3.
+- **tests/**: Skip semantics of `dashboard_step_skip` pinned in `test_dashboard.sh` (skips leave the enabled set/denominator; the completed counter is untouched — intended behaviour, now regression-guarded). `test_http.sh` extended for 2xx acceptance and timeout flags (mock curl records its argv); `test_text.sh` extended for the locale warning (warns once under `LC_ALL=C`, quiet under UTF-8).
 
 ### Changed
+- **lib/core/sh/http.sh**: `net_get_json` now treats **any 2xx** as success (previously only the exact code 200), so 201/204-style responses no longer fail.
 - **lib/ + printf portability**: Replaced `echo -e` with `printf '%b\n'` at every runtime call site (dashboard, gum_wrapper, colors, format, ui/domain/storage). `echo -e` is not portable across shells/`echo` implementations; `printf` is.
 - **lib/core/text/text.sh**: All ANSI/CSI escape parsing now flows through one primitive (`_ansi_advance_past_escape`) shared by `strip_ansi`, `visual_width` and friends — the three formerly-inlined state machines could only diverge, now they can't. The multi-character emoji scan length is derived from the lookup table (`_EMOJI_MAX_KEY_LEN`, computed at source time in emoji_data.sh) instead of a hardcoded `11`.
 - **lib/core/text/emoji_data.sh**: Single source of truth for the zero-width/joiner codepoints (`CP_VS16`/`CP_VS15`/`CP_ZWJ`); text.sh and emoji_width_hybrid.sh compare against these instead of repeating `0xFE0F`-style literals.
@@ -26,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **tests/debug_text.sh, tests/check_storage_fix.sh**: Scratch/debug scripts, unreferenced by the runner or CI; their coverage lives in `test_text.sh`/`test_storage.sh` (same precedent as the `test_logic.sh` removal in 1.2.0).
 
 ### Deprecated (planned for removal in 1.3.0)
+- **lib/mod/net/ui.sh, lib/mod/storage/ui.sh**: Back-compat shims for the 1.2.0 relocation to `lib/ui/domain/`. Source the new paths directly.
 - **lib/core/text/emojis.sh** `_VS` aliases and **lib/core/text/text.sh** `fix_vte_vs16()`/`fix_vs16_spacing()`: superseded by the registry/3-tier classification API.
 
 ## [1.2.0] - 2026-12-01
