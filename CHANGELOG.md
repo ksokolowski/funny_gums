@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-05
+
 ### Added
 - **lib/core/text/text.sh**: One-time stderr warning, at source time, when the shell's locale is not UTF-8 (`LC_ALL=C`/`POSIX` splits multi-byte characters, so emoji/wide widths come out wrong). Detection is pure bash (no `locale` fork) and runs in the caller's shell, so it fires exactly once even though `visual_width` is normally called inside `$(...)`. Documented in USER-GUIDE §1.2.
 - **lib/core/sh/http.sh**: `net_get_json` timeout guards, env-overridable: `NET_GET_JSON_CONNECT_TIMEOUT` (default 10 s) and `NET_GET_JSON_TIMEOUT` (default 30 s). Without them a hung server blocked the caller indefinitely. Documented in USER-GUIDE §1.3.
@@ -31,9 +33,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 - **tests/debug_text.sh, tests/check_storage_fix.sh**: Scratch/debug scripts, unreferenced by the runner or CI; their coverage lives in `test_text.sh`/`test_storage.sh` (same precedent as the `test_logic.sh` removal in 1.2.0).
 
-### Deprecated (planned for removal in 1.3.0)
+### Deprecated (planned for removal in 1.4.0)
 - **lib/mod/net/ui.sh, lib/mod/storage/ui.sh**: Back-compat shims for the 1.2.0 relocation to `lib/ui/domain/`. Source the new paths directly.
-- **lib/core/text/emojis.sh** `_VS` aliases and **lib/core/text/text.sh** `fix_vte_vs16()`/`fix_vs16_spacing()`: superseded by the registry/3-tier classification API.
+- `EMOJI_*_VS` deprecated aliases (`EMOJI_GEAR_VS`, `EMOJI_WARNING_VS`, …; now defined in **lib/core/text/emoji_registry.sh**) and **lib/core/text/text.sh** `fix_vte_vs16()`/`fix_vs16_spacing()`: superseded by the registry/3-tier classification API.
 
 ## [1.2.0] - 2026-12-01
 
@@ -177,7 +179,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Color-coded thresholds for system metrics
 - Auto-refresh dashboard with keyboard navigation
 
-[Unreleased]: https://github.com/ksokolowski/funny_gums/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/ksokolowski/funny_gums/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/ksokolowski/funny_gums/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/ksokolowski/funny_gums/compare/v1.1.3...v1.2.0
 [1.1.3]: https://github.com/ksokolowski/funny_gums/compare/v1.1.2...v1.1.3
 [1.1.2]: https://github.com/ksokolowski/funny_gums/compare/v1.1.1...v1.1.2
