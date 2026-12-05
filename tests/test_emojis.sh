@@ -42,3 +42,23 @@ assert_not_empty "$EMOJI_RED" "EMOJI_RED should be defined"
 assert_not_empty "$EMOJI_GREEN" "EMOJI_GREEN should be defined"
 assert_not_empty "$EMOJI_YELLOW" "EMOJI_YELLOW should be defined"
 assert_not_empty "$EMOJI_BLUE" "EMOJI_BLUE should be defined"
+
+# Single source of truth: emojis.sh must not hardcode any registry-managed name
+# (a hardcoded value would mask the capability-aware one, or feed a stale
+# value into anything copied from it).
+dup_defs=""
+for name in "${_EMOJI_REGISTRY_NAMES[@]}" "${!_EMOJI_DEPRECATED_ALIASES[@]}"; do
+    grep -qE "^[[:space:]]*EMOJI_${name}=" "$PROJECT_DIR/lib/core/text/emojis.sh" && dup_defs+="EMOJI_${name} "
+done
+assert_eq "" "$dup_defs" "emojis.sh does not redefine registry-managed emojis"
+
+# Every registered name is exported under every capability tier, and
+# deprecated aliases follow their target (incl. after a re-export).
+legacy_out=$(FUNNY_GUMS_TERMINAL_CAPABILITY=legacy bash -c "
+    source '$PROJECT_DIR/lib/core/text/emojis.sh'
+    printf '%s|%s|%s|' \"\$EMOJI_CPU\" \"\$EMOJI_GEAR_VS\" \"\$EMOJI_THERMOMETER_VS\"
+    TERMINAL_CAPABILITY=full; _export_emoji_vars
+    printf '%s|%s' \"\$EMOJI_GEAR_VS\" \"\$EMOJI_CPU\"
+")
+assert_eq "[*]|[*]|[T]|${_EMOJI_REGISTRY[CPU_full]}|${_EMOJI_REGISTRY[CPU_full]}" "$legacy_out" \
+    "deprecated _VS aliases follow their target's capability tier and refresh on re-export"

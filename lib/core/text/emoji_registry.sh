@@ -23,21 +23,23 @@ source "$_REGISTRY_DIR/../term/terminal.sh"
 
 ################################################################################
 # EMOJI REGISTRY
-# Format: "name:primary:compatible:legacy"
-#   - name: Variable name suffix (e.g., WARNING -> EMOJI_WARNING)
+# Entries are added with: _add_emoji NAME primary compatible legacy
+#   - NAME: Variable name suffix (e.g., WARNING -> EMOJI_WARNING)
 #   - primary: Full VS16 emoji for "full" terminals
 #   - compatible: Colorful fallback (no VS16) for VTE terminals
 #   - legacy: Text-based fallback for legacy terminals
+#
+# This registry is the single source of truth for every EMOJI_<NAME> it
+# registers: emojis.sh must not define those names itself.
 #
 # Using hex encoding for VS16 emojis to avoid git encoding issues.
 # VS16 (U+FE0F) = \xef\xb8\x8f
 ################################################################################
 
-# VS16 bytes for building emojis
-_VS16=$'\xef\xb8\x8f'
-
 # Build registry programmatically to handle VS16 encoding consistently
 declare -gA _EMOJI_REGISTRY=()
+# Registered names, in registration order (what _export_emoji_vars exports)
+declare -ga _EMOJI_REGISTRY_NAMES=()
 
 # Helper to add registry entry
 _add_emoji() {
@@ -48,6 +50,7 @@ _add_emoji() {
     _EMOJI_REGISTRY["${name}_full"]="$primary"
     _EMOJI_REGISTRY["${name}_compatible"]="$compatible"
     _EMOJI_REGISTRY["${name}_legacy"]="$legacy"
+    _EMOJI_REGISTRY_NAMES+=("$name")
 }
 
 ################################################################################
@@ -168,16 +171,7 @@ is_registered_emoji() {
 _export_emoji_vars() {
     [[ -z "$TERMINAL_CAPABILITY" ]] && detect_terminal_capability
 
-    local name variant
-    local -a registered_names=(
-        WARNING PAUSED CPU MEMORY DISK DISK_COL DISK_HEAD GPU TEMP SERVER
-        PRINTER POWER NETWORK SPEAKER REMOVE SCISSORS
-        DATABASE CLOUD TAG SUN SNOWFLAKE HEART_RED
-        PLAY_VS STOP_VS RECORD_VS EJECT_VS NEXT_VS PREV_VS
-        KEYBOARD_VS MOUSE_VS JOYSTICK_VS
-        UMBRELLA_VS SHIELD_VS SWORDS_VS ALEMBIC_VS RECYCLE_VS
-        SERVICE RGB PACKAGE ALERT
-    )
+    local name variant alias
 
     case "$TERMINAL_CAPABILITY" in
     full) variant="full" ;;
@@ -185,14 +179,39 @@ _export_emoji_vars() {
     *) variant="legacy" ;;
     esac
 
-    for name in "${registered_names[@]}"; do
-        local var_name="EMOJI_${name}"
+    for name in "${_EMOJI_REGISTRY_NAMES[@]}"; do
         local value="${_EMOJI_REGISTRY[${name}_${variant}]:-}"
         if [[ -n "$value" ]]; then
-            declare -g "$var_name"="$value"
+            declare -g "EMOJI_${name}"="$value"
         fi
     done
+
+    # Deprecated aliases follow their target, so they get the same
+    # capability-aware value and are refreshed on every re-export.
+    for alias in "${!_EMOJI_DEPRECATED_ALIASES[@]}"; do
+        name="EMOJI_${_EMOJI_DEPRECATED_ALIASES[$alias]}"
+        declare -g "EMOJI_${alias}"="${!name:-}"
+    done
 }
+
+# Deprecated EMOJI_<ALIAS> -> EMOJI_<TARGET> names, kept for backwards
+# compatibility. Prefer the target names in new code.
+declare -gA _EMOJI_DEPRECATED_ALIASES=(
+    [GEAR_VS]=CPU
+    [PAUSE_VS]=PAUSED
+    [WARNING_VS]=WARNING
+    [HEART_VS]=HEART_RED
+    [SUN_VS]=SUN
+    [SNOW_VS]=SNOWFLAKE
+    [CLOUD_VS]=CLOUD
+    [TRASH_VS]=REMOVE
+    [DESKTOP_VS]=SERVER
+    [PRINTER_VS]=PRINTER
+    [LABEL_VS]=TAG
+    [CABINET_VS]=DATABASE
+    [THERMOMETER_VS]=TEMP
+    [SCISSORS_VS]=SCISSORS
+)
 
 ################################################################################
 # STRIP VS16 UTILITY

@@ -46,12 +46,13 @@ net_get_json() {
 
     # Timeouts guard against hung servers; without them a dead endpoint blocks
     # the caller forever. Defaults are conservative; override via environment.
-    : "${NET_GET_JSON_CONNECT_TIMEOUT:=10}"
-    : "${NET_GET_JSON_TIMEOUT:=30}"
+    # Read into locals so the defaults don't leak into the caller's globals.
+    local connect_timeout="${NET_GET_JSON_CONNECT_TIMEOUT:-10}"
+    local max_time="${NET_GET_JSON_TIMEOUT:-30}"
 
     # Run curl with spinner — pass URL as argument, not embedded in string
     if ! ui_spin_type globe "Fetching data from ${url}..." \
-        curl -s --connect-timeout "$NET_GET_JSON_CONNECT_TIMEOUT" --max-time "$NET_GET_JSON_TIMEOUT" \
+        curl -s --connect-timeout "$connect_timeout" --max-time "$max_time" \
         -w '%{http_code}' -o "$tmp_body" "$url" >"$tmp_status" 2>/dev/null; then
         log_error "Failed to execute fetch command"
         return 1
@@ -60,7 +61,7 @@ net_get_json() {
     http_code=$(cat "$tmp_status" 2>/dev/null)
 
     # Any 2xx is a success (201 Created, 204 No Content, etc.), not just 200.
-    if [[ "$http_code" =~ ^2 ]]; then
+    if [[ "$http_code" =~ ^2[0-9][0-9]$ ]]; then
         if command -v jq &>/dev/null; then
             jq . "$tmp_body"
         else

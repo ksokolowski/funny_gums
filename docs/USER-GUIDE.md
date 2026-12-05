@@ -78,8 +78,9 @@ source lib/core/text/text.sh
 
 > **Locale note:** width math counts *characters*, not bytes, so it assumes a
 > UTF-8 locale. Under `C`/`POSIX`, multi-byte characters are split and widths
-> come out wrong — the library prints a one-time warning on stderr the first
-> time this actually matters. Fix with `LC_ALL=C.UTF-8` (or any UTF-8 locale).
+> come out wrong — the library prints a one-time warning on stderr when
+> `text.sh` is sourced under such a locale. Set the locale *before* sourcing,
+> e.g. `LC_ALL=C.UTF-8` (or any UTF-8 locale).
 
 **Visual Mockup (Padding/Truncation):**
 ```text

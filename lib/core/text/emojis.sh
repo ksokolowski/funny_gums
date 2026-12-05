@@ -122,43 +122,30 @@ EMOJI_ROCKET="🚀"       # Launch/deploy
 ################################################################################
 # CATEGORIES / DOMAINS
 ################################################################################
-EMOJI_NETWORK="🌐"   # Network/internet (globe)
-EMOJI_FILES="📁"     # Files/folders
-EMOJI_FILE="📄"      # Single file
-EMOJI_PACKAGE="📦"   # Packages/archives
-EMOJI_DATABASE="🗄️" # Database
-EMOJI_CLOUD="☁️"    # Cloud
-EMOJI_SERVER="🖥️"   # Server
-EMOJI_TERMINAL="💻"  # Terminal/console
-EMOJI_PHONE="📱"     # Mobile
-EMOJI_MAIL="📧"      # Email
-EMOJI_CALENDAR="📅"  # Date/schedule
-EMOJI_CLOCK="🕐"     # Time
-EMOJI_BOOKMARK="🔖"  # Bookmark/saved
-EMOJI_TAG="🏷️"      # Tag/label
+# EMOJI_NETWORK, _PACKAGE, _DATABASE, _CLOUD, _SERVER, _TAG: owned by emoji_registry.sh
+EMOJI_FILES="📁"    # Files/folders
+EMOJI_FILE="📄"     # Single file
+EMOJI_TERMINAL="💻" # Terminal/console
+EMOJI_PHONE="📱"    # Mobile
+EMOJI_MAIL="📧"     # Email
+EMOJI_CALENDAR="📅" # Date/schedule
+EMOJI_CLOCK="🕐"    # Time
+EMOJI_BOOKMARK="🔖" # Bookmark/saved
 
 ################################################################################
 # HARDWARE
 ################################################################################
-EMOJI_CPU="⚙️"     # CPU/processor (gear represents processing)
-EMOJI_MEMORY="🧠"   # RAM/memory (brain)
-EMOJI_DISK="💾"     # Storage/disk
-EMOJI_GPU="🎮"      # Graphics (gamepad)
-EMOJI_POWER="🔋"    # Battery/power
-EMOJI_TEMP="🌡️"    # Temperature
-EMOJI_FAN="🌀"      # Fan/cooling (cyclone)
-EMOJI_RGB="🌈"      # RGB/lighting (rainbow)
-EMOJI_USB="🔌"      # USB/connections (plug)
-EMOJI_SPEAKER="🔊"  # Audio/speaker
-EMOJI_MIC="🎤"      # Microphone
-EMOJI_CAMERA="📷"   # Camera
-EMOJI_PRINTER="🖨️" # Printer
-EMOJI_LIGHT="💡"    # Light/idea
+# EMOJI_CPU, _MEMORY, _DISK, _GPU, _POWER, _TEMP, _RGB, _SPEAKER, _PRINTER: owned by emoji_registry.sh
+EMOJI_FAN="🌀"    # Fan/cooling (cyclone)
+EMOJI_USB="🔌"    # USB/connections (plug)
+EMOJI_MIC="🎤"    # Microphone
+EMOJI_CAMERA="📷" # Camera
+EMOJI_LIGHT="💡"  # Light/idea
 
 ################################################################################
 # SYSTEM / SERVICES
 ################################################################################
-EMOJI_SERVICE="⚡" # Service/daemon (lightning)
+# EMOJI_SERVICE: owned by emoji_registry.sh
 EMOJI_START="▶"   # Start (no VS16)
 EMOJI_STOP="⏹"    # Stop
 EMOJI_PAUSE="⏸"   # Pause
@@ -170,7 +157,7 @@ EMOJI_PREV="⏮"    # Previous (no VS16)
 ################################################################################
 # ALERTS / NOTIFICATIONS
 ################################################################################
-EMOJI_ALERT="🚨"       # Critical alert (siren)
+# EMOJI_ALERT: owned by emoji_registry.sh
 EMOJI_BELL="🔔"        # Notification bell
 EMOJI_BELL_OFF="🔕"    # Muted
 EMOJI_MEGAPHONE="📢"   # Announcement
@@ -200,18 +187,17 @@ EMOJI_SOS="🆘"       # SOS/help
 ################################################################################
 # NATURE / DECORATIVE
 ################################################################################
-EMOJI_SUN="☀️"       # Sun
-EMOJI_MOON="🌙"       # Moon
-EMOJI_RAINBOW="🌈"    # Rainbow
-EMOJI_SNOWFLAKE="❄️" # Snow/cold
-EMOJI_DROPLET="💧"    # Water/droplet
-EMOJI_LEAF="🍀"       # Four leaf clover/luck
-EMOJI_TREE="🌴"       # Palm tree
-EMOJI_FLOWER="🌸"     # Cherry blossom
-EMOJI_SUNFLOWER="🌻"  # Sunflower
-EMOJI_ROSE="🌹"       # Rose
-EMOJI_CACTUS="🌵"     # Cactus
-EMOJI_MUSHROOM="🍄"   # Mushroom
+# EMOJI_SUN, EMOJI_SNOWFLAKE: owned by emoji_registry.sh
+EMOJI_MOON="🌙"      # Moon
+EMOJI_RAINBOW="🌈"   # Rainbow
+EMOJI_DROPLET="💧"   # Water/droplet
+EMOJI_LEAF="🍀"      # Four leaf clover/luck
+EMOJI_TREE="🌴"      # Palm tree
+EMOJI_FLOWER="🌸"    # Cherry blossom
+EMOJI_SUNFLOWER="🌻" # Sunflower
+EMOJI_ROSE="🌹"      # Rose
+EMOJI_CACTUS="🌵"    # Cactus
+EMOJI_MUSHROOM="🍄"  # Mushroom
 
 ################################################################################
 # FOOD & DRINK (for fun themes)
@@ -299,41 +285,15 @@ EMOJI_HUNDRED="💯"  # 100/perfect
 # Severity: 💡 🟡 🟠 🔴 🚨
 
 ################################################################################
-# DEPRECATED _VS ALIASES
-# Base emojis now include VS16 - these aliases remain for backwards compatibility.
-# Prefer using the base emoji names (e.g., EMOJI_WARNING instead of EMOJI_WARNING_VS)
+# VS16 EMOJIS AND DEPRECATED _VS ALIASES
+# EMOJI_PLAY_VS, _STOP_VS, _RECORD_VS, _EJECT_VS, _NEXT_VS, _PREV_VS,
+# _KEYBOARD_VS, _MOUSE_VS, _JOYSTICK_VS, _UMBRELLA_VS, _SHIELD_VS, _SWORDS_VS,
+# _ALEMBIC_VS, _RECYCLE_VS: owned by emoji_registry.sh (capability-aware).
+#
+# Deprecated aliases (EMOJI_GEAR_VS -> EMOJI_CPU, EMOJI_WARNING_VS ->
+# EMOJI_WARNING, ...) are defined by _EMOJI_DEPRECATED_ALIASES in
+# emoji_registry.sh and follow their target. Prefer the target names.
 ################################################################################
-# Aliases pointing to upgraded base emojis
-EMOJI_GEAR_VS="$EMOJI_CPU"          # Use EMOJI_CPU
-EMOJI_PAUSE_VS="$EMOJI_PAUSED"      # Use EMOJI_PAUSED
-EMOJI_WARNING_VS="$EMOJI_WARNING"   # Use EMOJI_WARNING
-EMOJI_HEART_VS="$EMOJI_HEART_RED"   # Use EMOJI_HEART_RED
-EMOJI_SUN_VS="$EMOJI_SUN"           # Use EMOJI_SUN
-EMOJI_SNOW_VS="$EMOJI_SNOWFLAKE"    # Use EMOJI_SNOWFLAKE
-EMOJI_CLOUD_VS="$EMOJI_CLOUD"       # Use EMOJI_CLOUD
-EMOJI_TRASH_VS="$EMOJI_REMOVE"      # Use EMOJI_REMOVE
-EMOJI_DESKTOP_VS="$EMOJI_SERVER"    # Use EMOJI_SERVER
-EMOJI_PRINTER_VS="$EMOJI_PRINTER"   # Use EMOJI_PRINTER
-EMOJI_LABEL_VS="$EMOJI_TAG"         # Use EMOJI_TAG
-EMOJI_CABINET_VS="$EMOJI_DATABASE"  # Use EMOJI_DATABASE
-EMOJI_THERMOMETER_VS="$EMOJI_TEMP"  # Use EMOJI_TEMP
-EMOJI_SCISSORS_VS="$EMOJI_SCISSORS" # Use EMOJI_SCISSORS
-
-# Emojis without base equivalents (kept with VS16)
-EMOJI_PLAY_VS="▶️"     # Play button (VS16)
-EMOJI_STOP_VS="⏹️"     # Stop (VS16)
-EMOJI_RECORD_VS="⏺️"   # Record (VS16)
-EMOJI_EJECT_VS="⏏️"    # Eject (VS16)
-EMOJI_NEXT_VS="⏭️"     # Next track (VS16)
-EMOJI_PREV_VS="⏮️"     # Previous track (VS16)
-EMOJI_KEYBOARD_VS="⌨️" # Keyboard (VS16)
-EMOJI_MOUSE_VS="🖱️"    # Mouse (VS16)
-EMOJI_JOYSTICK_VS="🕹️" # Joystick (VS16)
-EMOJI_UMBRELLA_VS="☂️" # Umbrella (VS16)
-EMOJI_SHIELD_VS="🛡️"   # Shield (VS16)
-EMOJI_SWORDS_VS="⚔️"   # Crossed swords (VS16)
-EMOJI_ALEMBIC_VS="⚗️"  # Alembic/chemistry (VS16)
-EMOJI_RECYCLE_VS="♻️"  # Recycle (VS16)
 
 ################################################################################
 # ZWJ SEQUENCES (safe with visual_width support from text.sh!)
@@ -389,20 +349,15 @@ EMOJI_FAMILY="👨‍👩‍👧"           # Family (ZWJ)
 ################################################################################
 # VS16 EMOJI HANDLING
 ################################################################################
-# VS16 (Variation Selector 16) emojis are handled by emoji_registry.sh which:
+# Capability-aware emojis are handled by emoji_registry.sh, which:
 # - Provides full VS16 emojis for "full" capability terminals (Kitty, WezTerm, etc.)
 # - Provides colorful fallbacks for "compatible" terminals (VTE/GNOME Terminal)
 # - Provides text fallbacks for "legacy" terminals
 #
-# The registry automatically exports appropriate variants for:
-#   EMOJI_WARNING, EMOJI_PAUSED, EMOJI_CPU, EMOJI_TEMP, EMOJI_SERVER,
-#   EMOJI_PRINTER, EMOJI_REMOVE, EMOJI_SCISSORS, EMOJI_DATABASE, EMOJI_CLOUD,
-#   EMOJI_TAG, EMOJI_SUN, EMOJI_SNOWFLAKE, EMOJI_HEART_RED, and all *_VS emojis.
+# It exports EMOJI_<NAME> for every name registered with _add_emoji (plus the
+# deprecated aliases) when sourced. Because this file never redefines those
+# names, no re-export is needed here.
 #
 # To force re-detection after terminal change:
 #   detect_terminal_capability && _export_emoji_vars
 ################################################################################
-
-# Re-export emoji vars AFTER all hardcoded definitions above
-# This ensures VTE/legacy terminals get proper fallbacks instead of VS16 emojis
-_export_emoji_vars

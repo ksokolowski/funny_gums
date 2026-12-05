@@ -104,12 +104,30 @@ could justify a patch/minor bump depending on how the maintainer versions it.
   milestones in CHANGELOG).
 - Phase 2: complete (2.1 single `_ansi_advance_past_escape` scanner, 2.2 `CP_*`
   constants in `emoji_data.sh`, 2.3 `dashboard_draw` reuses `dashboard_enabled_count`,
-  2.4 NEON escapes derived from `*_NUM`, 2.5 registry is the single emoji source —
-  removing the `emojis.sh` duplicates also fixed a real override bug: the hardcoded
-  `EMOJI_WARNING` et al. clobbered the registry's capability-aware values, CHANGELOG
-  *Fixed*, 2.6 as above).
+  2.4 NEON escapes derived from `*_NUM`, 2.5 registry is the single emoji source,
+  2.6 as above).
+- Phase 3: 3.2 first shipped as a *lazy* warning; corrected to source-time
+  detection (see Review follow-up).
 - Phase 3: complete (3.1 timeouts + any-2xx with tests, 3.2 lazy non-UTF-8 locale
   warning + USER-GUIDE note, 3.4 shim expiry noted in CHANGELOG *Deprecated*).
 - Verification: `make check` green (shellcheck + shfmt + 579 tests) before each commit.
 - Commits: two local commits per the milestone rule — Phases 1+2 (internal refactor)
   and Phase 3 (behaviour). No push.
+
+## Review follow-up (2026-12-05)
+
+- 2.5 was partial: only 5 of 40 registry-managed names had been removed from
+  `emojis.sh`, and the "override bug" claimed for them did not exist (the trailing
+  `_export_emoji_vars` always won). All 40 are now registry-only; the registry derives
+  its export list from `_add_emoji`. Real bug found on the way: deprecated `_VS`
+  aliases copied hardcoded values before the re-export (legacy got `⚙️`, not `[*]`)
+  and went stale on re-export — now registry-owned and refreshed on every export.
+- 3.2: the lazy "warn once" flag could not survive `$(visual_width …)` subshells
+  (warned on every call). Moved to source time, pure-bash detection, as this plan
+  originally specified.
+- 2.1: the planned cross-path test (strip_ansi vs visual_width on ANSI edge cases)
+  had not been added — added.
+- 1.5 second half (`echo "$var"` audit): text-returning functions in `text.sh`
+  swallowed `-n`/`-e` input — switched to `printf '%s\n'`, tests added.
+- 3.1 nits: timeout defaults no longer leak into caller globals; strict 2xx regex;
+  timeout tests assert flag+value pairs.

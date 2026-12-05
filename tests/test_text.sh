@@ -389,26 +389,41 @@ assert_eq "8" "$(visual_width "🔧🔨🔩🔑")" "Four emojis: 4 x 2 = 8"
 assert_eq "8" "$(visual_width "Hi ✅ ok")" "Mixed: H(1)+i(1)+sp(1)+✅(2)+sp(1)+o(1)+k(1) = 8"
 
 ################################################################################
+# ANSI SCANNER CONSISTENCY + ECHO-OPTION SAFETY
+################################################################################
+
+# strip_ansi and visual_width share one escape scanner; pin that they agree,
+# including the edge cases (bare ESC, unterminated CSI, ANSI around wide text).
+for s in $'\e[31mRed\e[0m' $'\e[1;38;5;201m✅ ok\e[0m' $'a\eb' $'x\e[31' $'\e[2m日本\e[0m語' $'\e[K'; do
+    assert_eq "$(visual_width "$(strip_ansi "$s")")" "$(visual_width "$s")" \
+        "visual_width(s) == visual_width(strip_ansi(s)) for $(printf '%q' "$s")"
+done
+
+# Text that looks like an echo option must come back verbatim.
+assert_eq "-n" "$(strip_ansi -n)" "strip_ansi returns '-n' verbatim"
+assert_eq "-e" "$(strip_ansi -e)" "strip_ansi returns '-e' verbatim"
+assert_eq "-n" "$(truncate_visual -n 5)" "truncate_visual returns '-n' verbatim"
+
+################################################################################
 # LOCALE GUARD (non-UTF-8 warning)
 ################################################################################
 
 # Under LC_ALL=C the char-at-a-time width math splits multi-byte characters;
-# the library must warn once on stderr when that actually matters.
-if command -v locale &>/dev/null; then
-    warn_file=$(mktemp)
-    LC_ALL=C bash -c "
-        source '$PROJECT_DIR/lib/core/text/text.sh'
-        visual_width 'héllo' >/dev/null 2>'$warn_file'
-        visual_width 'café' >/dev/null 2>>'$warn_file'
-    " 2>/dev/null
-    warn_count=$(grep -c "non-UTF-8 locale" "$warn_file" || true)
-    assert_eq "1" "$warn_count" "warns once about non-UTF-8 locale"
-    rm -f "$warn_file"
-fi
+# the library must warn exactly once on stderr. Exercise the real usage
+# pattern — repeated calls inside $(...), plus the library's own helpers that
+# call visual_width in subshells — which a per-call lazy flag cannot survive.
+warn_out=$(LC_ALL=C bash -c "
+    source '$PROJECT_DIR/lib/core/text/text.sh'
+    for _ in 1 2 3; do w=\$(visual_width 'héllo'); done
+    p=\$(pad_visual 'café' 10)
+    visual_width 'naïve' >/dev/null
+" 2>&1 >/dev/null)
+warn_count=$(grep -c "non-UTF-8 locale" <<<"$warn_out" || true)
+assert_eq "1" "$warn_count" "warns exactly once under LC_ALL=C, even across subshell calls"
 
 # ...and stays quiet under the test suite's own (UTF-8) locale — the same
 # assumption the CJK width assertions above rely on.
-quiet_out=$(bash -c "source '$PROJECT_DIR/lib/core/text/text.sh'; visual_width 'héllo' >/dev/null" 2>&1)
+quiet_out=$(bash -c "source '$PROJECT_DIR/lib/core/text/text.sh'; w=\$(visual_width 'héllo')" 2>&1)
 if [[ "$quiet_out" == *"non-UTF-8 locale"* ]]; then locale_quiet="warned"; else locale_quiet="quiet"; fi
 assert_eq "quiet" "$locale_quiet" "no locale warning under a UTF-8 locale"
 

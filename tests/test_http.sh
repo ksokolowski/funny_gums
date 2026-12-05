@@ -82,10 +82,15 @@ unset CURL_MOCK_BODY CURL_MOCK_CODE
 export CURL_MOCK_ARGS_FILE="$HTTP_MOCK_BIN/args.txt"
 res=$(PATH="$HTTP_MOCK_BIN:$PATH" net_get_json "https://example.invalid/data" </dev/null 2>/dev/null)
 args=$(<"$CURL_MOCK_ARGS_FILE")
-assert_contains "--connect-timeout" "$args" "curl receives --connect-timeout"
-assert_contains "--max-time" "$args" "curl receives --max-time"
-assert_contains "10" "$args" "default connect timeout is 10s"
-assert_contains "30" "$args" "default max timeout is 30s"
+assert_contains $'--connect-timeout\n10' "$args" "default connect timeout is 10s"
+assert_contains $'--max-time\n30' "$args" "default max timeout is 30s"
+# Called directly (not in $(...)) so a leaked global would be visible here.
+unset NET_GET_JSON_CONNECT_TIMEOUT NET_GET_JSON_TIMEOUT
+saved_path=$PATH
+PATH="$HTTP_MOCK_BIN:$PATH"
+net_get_json "https://example.invalid/data" </dev/null >/dev/null 2>&1
+PATH=$saved_path
+assert_eq "" "${NET_GET_JSON_CONNECT_TIMEOUT:-}${NET_GET_JSON_TIMEOUT:-}" "timeout defaults do not leak into caller globals"
 res=$(NET_GET_JSON_CONNECT_TIMEOUT=5 NET_GET_JSON_TIMEOUT=60 PATH="$HTTP_MOCK_BIN:$PATH" net_get_json "https://example.invalid/data" </dev/null 2>/dev/null)
 args=$(<"$CURL_MOCK_ARGS_FILE")
 assert_contains $'--connect-timeout\n5' "$args" "connect timeout is env-overridable"

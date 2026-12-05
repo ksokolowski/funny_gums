@@ -42,6 +42,9 @@ source "$_TEXT_DIR/emoji_width_hybrid.sh"
 # named by $4 (via printf -v; callers pass their own loop variable's name —
 # dynamic scoping makes this assign the caller's variable).
 #   text=$1  idx=$2  len=$3  out_var=$4
+# The out variable must NOT be named text, idx, len, out or c: those are this
+# function's own locals, so printf -v would write the local and the caller's
+# variable would silently stay unchanged.
 _ansi_advance_past_escape() {
     local text="$1" idx="$2" len="$3" out="$4"
     local c
@@ -68,24 +71,23 @@ _ansi_advance_past_escape() {
 # bytes. Under a non-UTF-8 locale (C/POSIX), ${text:i:1} splits multi-byte
 # characters and emoji/wide widths come out wrong.
 
-_TEXT_LOCALE_WARNED=false
-
-# Warn once (stderr) when non-ASCII text is width-measured under a non-UTF-8
-# locale. Lazy: only triggers when width math actually meets a non-ASCII
-# codepoint, so ASCII-only users never see it.
-_warn_non_utf8_locale_once() {
-    $_TEXT_LOCALE_WARNED && return 0
-    _TEXT_LOCALE_WARNED=true
-
-    local charmap
-    charmap=$(locale charmap 2>/dev/null)
-    # Fail safe: if `locale` is unavailable (empty charmap) stay quiet rather
-    # than warn on a possibly-UTF-8 system.
-    [[ -z "$charmap" ]] && return 0
-    [[ "$charmap" == "UTF-8" || "$charmap" == "utf8" ]] && return 0
-
-    echo "funny_gums: warning: non-UTF-8 locale ('$charmap') — emoji/wide-character widths may be miscalculated. Try: LC_ALL=C.UTF-8" >&2
+# The check runs once, at source time, in the caller's own shell. It cannot be
+# lazy (on first non-ASCII measurement): visual_width is almost always called
+# inside $(...) — by callers and by this file's own pad/truncate helpers — so a
+# "warned" flag set there dies with the subshell and the warning would repeat
+# on every call.
+#
+# Detection is pure bash: a 2-byte UTF-8 sequence has length 1 only when bash
+# itself is decoding UTF-8. That tests the locale bash actually uses (no fork,
+# no dependency on the `locale` binary or on which LC_* variable is exported).
+_text_locale_is_utf8() {
+    local probe=$'\xc3\xa9' # é
+    ((${#probe} == 1))
 }
+
+if ! _text_locale_is_utf8; then
+    echo "funny_gums: warning: non-UTF-8 locale — emoji/wide-character widths will be miscalculated. Try: LC_ALL=C.UTF-8" >&2
+fi
 
 # Internal: walk $1, write ANSI-stripped text into the variable named $2.
 # Fast-path: a string with no ESC byte is returned verbatim.
@@ -117,7 +119,7 @@ _ansi_strip_to_var() {
 strip_ansi() {
     local out
     _ansi_strip_to_var "$1" out
-    echo "$out"
+    printf '%s\n' "$out"
 }
 
 # Length of string ignoring ANSI codes.
@@ -270,10 +272,6 @@ visual_width() {
 
         printf -v codepoint '%d' "'$char" 2>/dev/null || codepoint=0
 
-        # Under a non-UTF-8 locale the char extraction above splits multi-byte
-        # characters — warn once, only when this actually matters.
-        ((codepoint > 127)) && _warn_non_utf8_locale_once
-
         # Skip zero-width characters (VS16, VS15, ZWJ)
         if ((codepoint == CP_VS16 || codepoint == CP_VS15 || codepoint == CP_ZWJ)); then
             ((i++))
@@ -391,7 +389,7 @@ truncate_visual() {
 
     # If already fits, return original text (preserving ANSI)
     if ((current_width <= max_width)); then
-        echo "$text"
+        printf '%s\n' "$text"
         return
     fi
 
@@ -468,9 +466,9 @@ truncate_visual() {
 
     # Add suffix if we truncated
     if ((i < len)); then
-        echo "${result}${suffix}"
+        printf '%s\n' "${result}${suffix}"
     else
-        echo "$result"
+        printf '%s\n' "$result"
     fi
 }
 
